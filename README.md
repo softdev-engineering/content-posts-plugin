@@ -6,7 +6,7 @@
 
 ## English
 
-An Instagram post machine packaged as a Claude Code plugin. It researches real customer pains with sources, proposes 3 options per piece in Slack, produces carousels, stories and reels in a "story" format (optional voice + music already mixed), and runs QA before asking for approval.
+An Instagram post machine packaged as a Claude Code plugin. It researches real customer pains with sources, proposes 3 options per piece, produces carousels, stories and reels in a "story" format (optional voice + music already mixed), runs QA and tells you when to publish. You choose and approve from **Telegram**, **Slack** or **right here in Claude Code** (local channel).
 
 ### Install
 
@@ -17,10 +17,106 @@ claude plugin install content-posts@tripii-plugins
 
 ### First run (at the root of your brand's project)
 
-1. `/content-setup`: interviews you and creates `.content/` (brand, strategy, pains, demos, music, config).
-2. `/content-research`: 3 options per piece, each in its own Slack thread.
-3. `/content-production`: produces the chosen option (or option 1 if nobody chose) and posts it for approval.
-4. `/content-reel`: the video format, also usable on its own ("make me a reel about…").
+1. `/content-setup`: interviews you, creates `.content/` (brand, strategy, pains, demos, music, config), connects the channel step by step and, if you want, schedules the runs.
+2. `/content-research`: 3 options per piece, each in its own thread.
+3. You choose in the thread. `/content-watch` (or the live listener) records your reply.
+4. `/content-production`: produces the chosen option (or option 1 if nobody chose) and posts it to the thread for approval.
+5. You approve with a time; at that time the watcher posts the video, cover and caption to the thread so you can publish.
+6. `/content-reel`: the video format, also usable on its own ("make me a reel about…").
+
+### Connect the channel
+
+Pick one in `config.json → channel.type`. `/content-setup` walks you through it; this is the same guide. When done, test it:
+
+```bash
+CONTENT_HOME=.content node <ENGINE>/channel/channel.mjs test
+```
+
+**Local (nothing to connect).** `"channel": {"type": "local"}`. Options and videos show up in the Claude Code chat and you reply right there ("la 2", "aprobado a las 6"). Best for trying it out. There is no live listener: the watcher runs when you reply.
+
+**Telegram (5 minutes).**
+1. In Telegram open **@BotFather**, send `/newbot`, give it a name and a username ending in `bot`. Paste the token it gives you into `.content/.env` as `TELEGRAM_BOT_TOKEN=...`.
+2. **Just you:** open the chat with your bot and send "hi". **With your team:** create a group, add the bot and write something; then in @BotFather `/setprivacy` → your bot → **Disable**, so the bot can read every reply in the group.
+3. `node <ENGINE>/channel/channel.mjs telegram-chat-id` lists the chats that wrote to the bot. Copy the id: `"channel": {"type": "telegram", "chat_id": -100123...}`.
+4. Always **reply** (swipe or "Reply") to the piece's message, so it knows which piece you mean. Voice notes work for "la grabo yo".
+
+Telegram limits: bots upload files up to 50 MB and download up to 20 MB. If nothing reads the bot for 24 hours (listener off and computer asleep), Telegram drops those replies: send them again.
+
+**Slack (15 minutes).**
+1. At **api.slack.com/apps** → *Create New App* → *From scratch* → your workspace.
+2. *OAuth & Permissions* → *Bot Token Scopes*: `chat:write`, `files:write`, `files:read`, `channels:history` (and `groups:history` for a private channel). *Install to Workspace* and copy the `xoxb-...` token into `.content/.env` as `SLACK_BOT_TOKEN=`.
+3. For instant reactions: *Socket Mode* → enable → create a token with `connections:write` and copy it as `SLACK_APP_TOKEN=xapp-...`. Then *Event Subscriptions* → enable → *Subscribe to bot events*: `message.channels` (and `message.groups` if private). Reinstall the app if Slack asks.
+4. In the channel type `/invite @your-app`. The channel id is at the bottom of *View channel details* (`C0...`): `"channel": {"type": "slack", "id": "C0..."}`.
+
+### Schedule the runs
+
+```bash
+bash <ENGINE>/tools/schedule.sh print     # shows what will be scheduled
+bash <ENGINE>/tools/schedule.sh install   # installs it in crontab (Mac and Linux)
+bash <ENGINE>/tools/schedule.sh remove    # removes it
+```
+
+It schedules research (`schedule.research`, on the `research_days`), production (`publish.auto_choice_hour`, on the `calendar` days), a backup watcher every `schedule.watch_every_minutes` and, with Telegram or Slack, the live listener that wakes the watcher as soon as someone replies. The scheduled watcher only opens Claude when there is something to do (new replies, a passed deadline or a time to publish), so it costs nothing when nothing happens. The computer must be on and `claude` signed in. The Claude commands can be changed in `config.json → agent`.
+
+### Usage examples
+
+Commands and replies are in Spanish because the skills are written in Spanish.
+
+```text
+/content-research                      # researches what is due today, per research_days
+/content-research 2026-12-18           # researches the pieces of one production date
+/content-production                    # produces everything chosen or due today
+/content-production 2026-12-18-story   # produces only that piece (<date>-<piece>)
+/content-watch                         # reads the threads and acts (local channel: after you reply)
+/content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
+/content-reel un reel de 9 frases sobre reservas perdidas, solo música
+```
+
+**Replies in each piece's thread**
+
+| You write | What happens |
+|---|---|
+| `2` | option 2 is chosen |
+| `2, cambia el gancho por "¿Te pasa esto?"` | option 2 with your corrections |
+| `ninguna` / `otras` | 3 new options (up to 2 rounds) |
+| `sin voz` / `solo música` | the video comes out with music and subtitles only, no TTS |
+| `otra voz` / `con jorge` | another Azure voice |
+| `la grabo yo`, then a voice note or audio file | waits for your recording and syncs the subtitles to it; if it does not arrive by production time, it uses the default voice |
+| `aprobado` / `aprobado, 6 pm` / `dale, mañana a las 9` | approved; at that time (or `publish.default_time`) it posts what you need to publish |
+| `música 2` / `sin música` | picks the track |
+| `reprograma a las 7` / `cancela` | changes the time or drops it |
+| `publicada` | marks it published and logs it in `published.md` |
+
+If nobody chooses by `publish.auto_choice_hour`, option 1 is produced. If nobody approves by `publish.auto_publish_hour` that day, it is approved automatically.
+
+**Video pipeline by hand** (`ENGINE` = the plugin's `engine/` folder; the skills resolve it for you)
+
+```bash
+export CONTENT_HOME=$PWD/.content
+ENGINE/historia/hacer.sh out/mi-story voz                         # default voice (config.json → voice)
+VOZ=jorge RATE=-4% ENGINE/historia/hacer.sh out/mi-story voz        # another voice and speed
+ENGINE/historia/hacer.sh out/mi-story grabada ~/nota-de-voz.m4a     # your own recording
+ENGINE/historia/hacer.sh out/mi-story muda                        # music only, no TTS
+ENGINE/historia/hacer.sh out/mi-story armar                       # build + lint + contact sheet; warns if phrases/length don't match the type
+MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render     # final video + a -sin-musica twin
+SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render         # voice only
+ENGINE/historia/hacer.sh out/mi-story portada                     # cover image + cover on frame 0
+ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # 25 s sample from second 10
+```
+
+| Parameter | Where | Default |
+|---|---|---|
+| `"tipo"` | the video's `meta.json` | `reel` (`reel`, `reel-demo`, `story`) |
+| `VOZ`, `RATE` | env, step `voz` | `config.json → voice`, `-8%` |
+| `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | env, step `voz` | `650`, `250` |
+| `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | env, step `render` | music is required unless `SIN_MUSICA=1` |
+| `channel.type`, `channel.id`, `channel.chat_id` | `config.json` | `local` |
+| `calendar`, `research_days` | `config.json` | which pieces each weekday and when to research them |
+| `schedule.research`, `schedule.watch_every_minutes` | `config.json` | `16:00`, `30` |
+| `publish.auto_choice_hour`, `publish.auto_publish_hour`, `publish.default_time` | `config.json` | `04:00`, `11:00`, `18:00` |
+| `timezone` | `config.json` | your team's |
+| `niches`, `vague_audience_regex` | `config.json` | used by the caption lint |
+| `agent.allowed_tools`, `agent.watch_command` | `config.json` | tools for scheduled runs and the listener's command |
 
 ### The publication type decides the structure
 
@@ -31,80 +127,25 @@ claude plugin install content-posts@tripii-plugins
 | Narrator | third person, a named character | second person, talks to your customer |
 | Closing | "Comment WORD and I'll show you…" | "Reply WORD and I'll show you…" (stories can't be saved or commented) |
 
-### Usage examples
-
-Commands and Slack replies are in Spanish because the skills are written in Spanish.
-
-**From Claude Code (slash commands or plain words)**
-
-```text
-/content-setup
-/content-research                      # researches the days due today, per research_days in config.json
-/content-research 2026-12-18           # researches the pieces of one production date
-/content-production                    # produces everything chosen or due today
-/content-production 2026-12-18-story   # produces only that piece (<date>-<piece>)
-/content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
-/content-reel un reel de 9 frases sobre reservas perdidas, solo música
-/content-reel un reel con mi voz, te paso el audio      # waits for your recording
-```
-
-**Replies in the Slack thread of each piece**
-
-| You write | What happens |
-|---|---|
-| `2` | option 2 is chosen |
-| `2, cambia el gancho por "¿Te pasa esto?"` | option 2 with your corrections |
-| `sin voz` / `solo música` | the video comes out with music and subtitles only, no TTS |
-| `la grabo yo`, then a voice note or audio file | it waits for your recording and syncs the subtitles to it; if it does not arrive by production time, it uses the default voice |
-| `sin música` | voice only |
-
-If nobody chooses by `auto_choice_hour`, option 1 is produced.
-
-**Video pipeline by hand** (`ENGINE` = the plugin's `engine/` folder; the skills resolve it for you)
-
-```bash
-export CONTENT_HOME=$PWD/.content
-ENGINE/historia/hacer.sh out/mi-story voz                       # default voice (config.json → voice)
-VOZ=jorge RATE=-4% ENGINE/historia/hacer.sh out/mi-story voz      # another voice and speed
-ENGINE/historia/hacer.sh out/mi-story grabada ~/nota-de-voz.m4a   # your own recording
-ENGINE/historia/hacer.sh out/mi-story muda                      # music only, no TTS
-ENGINE/historia/hacer.sh out/mi-story armar                     # build + lint + contact sheet; warns if phrases/length don't match the type
-MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render   # final video + a -sin-musica twin
-SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render       # voice only
-ENGINE/historia/hacer.sh out/mi-story portada                   # cover image + cover on frame 0
-ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10          # 25 s sample from second 10
-```
-
-| Parameter | Where | Default |
-|---|---|---|
-| `"tipo"` | the video's `meta.json` | `reel` (`reel`, `reel-demo`, `story`) |
-| `VOZ`, `RATE` | env, step `voz` | `config.json → voice`, `-8%` |
-| `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | env, step `voz` | `650`, `250` |
-| `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | env, step `render` | music is required unless `SIN_MUSICA=1` |
-| `calendar`, `research_days` | `config.json` | which pieces each weekday and when to research them |
-| `publish.auto_choice_hour` | `config.json` | `04:00` |
-| `niches`, `vague_audience_regex` | `config.json` | used by the caption lint |
-| `slack.channel` | `config.json` | channel id where the threads go |
-
 ### Engine vs. brand
 
 | In the plugin (same for everyone) | In each project's `.content/` |
 |---|---|
-| skills, `engine/historia` (video template and pipeline), `engine/tools` (Slack, voice, music, caption lint, reel timer), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (keys, never in git), `state/`, `out/`, `videos/` |
+| skills, `engine/channel` (Slack, Telegram, local, listener), `engine/historia` (video template and pipeline), `engine/tools` (voice, music, caption lint, reel timer, scheduling), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (keys, never in git), `state/`, `out/`, `videos/`, `logs/` |
 
 ### Requirements
 
-`node` ≥ 20, `ffmpeg`, `python3`. Voice: Azure AI Speech (optional; without keys videos come out without voice). Slack: a bot with `chat:write`, `files:write` and `channels:history` in the channel set in `config.json`. The skills and prompts are written in Spanish; the content language comes from `config.json`.
+`node` ≥ 20, `ffmpeg`, `python3`. Voice: Azure AI Speech (optional; without keys videos come out with music only). Channel: see "Connect the channel".
 
-### Not included yet (v0.1)
+### Not included yet
 
-Thread watcher (recording choices and approvals as people reply), automatic publishing through the Meta API, the default publish deadline, daily analytics and scheduling. Today each step runs by hand or from your own scheduled tasks.
+Automatic Instagram publishing through the Meta API (today it reminds you at the time and you publish), daily analytics, WhatsApp, Discord and Teams.
 
 ---
 
 ## Español
 
-Máquina de posts para Instagram empaquetada como plugin de Claude Code. Investiga dolores reales con fuente, propone 3 opciones por pieza en Slack, produce carruseles, stories y reels en formato historia (voz opcional + música ya mezclada) y hace QA antes de pedir aprobación.
+Máquina de posts para Instagram empaquetada como plugin de Claude Code. Investiga dolores reales con fuente, propone 3 opciones por pieza, produce carruseles, stories y reels en formato historia (voz opcional + música ya mezclada), hace QA y te avisa a qué hora publicar. Escoges y apruebas desde **Telegram**, **Slack** o **aquí mismo en Claude Code** (canal local).
 
 ### Instalar
 
@@ -115,10 +156,106 @@ claude plugin install content-posts@tripii-plugins
 
 ### Primer uso (en la raíz del proyecto de la marca)
 
-1. `/content-setup`: te entrevista y crea `.content/` (marca, estrategia, dolores, demos, música, config).
-2. `/content-research`: 3 opciones por pieza, cada una en su hilo de Slack.
-3. `/content-production`: produce la opción escogida (o la 1 si nadie escogió) y la sube para aprobar.
-4. `/content-reel`: el formato de video, también suelto ("hazme un reel de…").
+1. `/content-setup`: te entrevista, crea `.content/` (marca, estrategia, dolores, demos, música, config), conecta el canal paso a paso y, si quieres, programa las corridas.
+2. `/content-research`: 3 opciones por pieza, cada una en su hilo.
+3. Escoges en el hilo. `/content-watch` (o el oyente en vivo) registra lo que respondes.
+4. `/content-production`: produce la opción escogida (o la 1 si nadie escogió) y la sube al hilo para aprobar.
+5. Apruebas con la hora; a esa hora el vigía te sube al hilo el video, la portada y el caption para publicar.
+6. `/content-reel`: el formato de video, también suelto ("hazme un reel de…").
+
+### Conectar el canal
+
+Elige uno en `config.json → channel.type`. `/content-setup` te acompaña en cada paso; aquí está la misma guía. Al terminar, prueba con:
+
+```bash
+CONTENT_HOME=.content node <ENGINE>/channel/channel.mjs test
+```
+
+**Local (sin conectar nada).** `"channel": {"type": "local"}`. Las opciones y los videos salen en el chat de Claude Code y respondes ahí mismo ("la 2", "aprobado a las 6"). Ideal para probar. No hay oyente en vivo: el vigía corre cuando respondes.
+
+**Telegram (5 minutos).**
+1. En Telegram abre **@BotFather**, escribe `/newbot`, ponle nombre y un usuario que termine en `bot`. Te da un token: pégalo en `.content/.env` como `TELEGRAM_BOT_TOKEN=...`.
+2. **Solo tú:** abre el chat con tu bot y mándale "hola". **Con tu equipo:** crea un grupo, agrega el bot y escribe algo; luego en @BotFather `/setprivacy` → tu bot → **Disable**, para que el bot lea todas las respuestas del grupo.
+3. `node <ENGINE>/channel/channel.mjs telegram-chat-id` lista los chats que le escribieron al bot. Copia el id: `"channel": {"type": "telegram", "chat_id": -100123...}`.
+4. Responde siempre **respondiendo** (deslizar o "Responder") al mensaje de la pieza: así sabe de qué pieza hablas. Las notas de voz sirven para "la grabo yo".
+
+Límites de Telegram: los bots suben archivos de hasta 50 MB y bajan hasta 20 MB. Si nada lee el bot en 24 horas (oyente apagado y equipo dormido), Telegram descarta esas respuestas: vuelve a escribirlas.
+
+**Slack (15 minutos).**
+1. En **api.slack.com/apps** → *Create New App* → *From scratch* → tu workspace.
+2. *OAuth & Permissions* → *Bot Token Scopes*: `chat:write`, `files:write`, `files:read`, `channels:history` (y `groups:history` si el canal es privado). *Install to Workspace* y copia el token `xoxb-...` a `.content/.env` como `SLACK_BOT_TOKEN=`.
+3. Para que el vigía reaccione al instante: *Socket Mode* → activar → crea un token con `connections:write` y cópialo como `SLACK_APP_TOKEN=xapp-...`. Luego *Event Subscriptions* → activar → *Subscribe to bot events*: `message.channels` (y `message.groups` si es privado). Reinstala la app si Slack lo pide.
+4. En el canal escribe `/invite @tu-app`. El id del canal está en *Ver detalles del canal*, al final (`C0...`): `"channel": {"type": "slack", "id": "C0..."}`.
+
+### Programar las corridas
+
+```bash
+bash <ENGINE>/tools/schedule.sh print     # muestra qué se va a programar
+bash <ENGINE>/tools/schedule.sh install   # lo instala en crontab (Mac y Linux)
+bash <ENGINE>/tools/schedule.sh remove    # lo quita
+```
+
+Programa la investigación (`schedule.research`, los días de `research_days`), la producción (`publish.auto_choice_hour`, los días de `calendar`), el vigía de respaldo cada `schedule.watch_every_minutes` y, con Telegram o Slack, el oyente en vivo, que despierta al vigía apenas alguien responde. El vigía programado solo abre Claude si hay algo que hacer (respuestas nuevas, un plazo vencido o una hora de publicar), así que no gasta cuando no pasa nada. El equipo tiene que estar prendido y `claude` con sesión iniciada. Los comandos de Claude se pueden cambiar en `config.json → agent`.
+
+### Ejemplos de uso
+
+Los comandos y las respuestas van en español porque las skills están en español.
+
+```text
+/content-research                      # investiga lo que toca hoy, según research_days
+/content-research 2026-12-18           # investiga las piezas de una fecha de producción
+/content-production                    # produce todo lo escogido o lo que vence hoy
+/content-production 2026-12-18-story   # produce solo esa pieza (<fecha>-<pieza>)
+/content-watch                         # lee los hilos y actúa (canal local: después de responder)
+/content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
+/content-reel un reel de 9 frases sobre reservas perdidas, solo música
+```
+
+**Respuestas en el hilo de cada pieza**
+
+| Escribes | Qué pasa |
+|---|---|
+| `2` | queda escogida la opción 2 |
+| `2, cambia el gancho por "¿Te pasa esto?"` | la opción 2 con tus correcciones |
+| `ninguna` / `otras` | 3 opciones nuevas (hasta 2 rondas) |
+| `sin voz` / `solo música` | el video sale solo con música y subtítulos, sin TTS |
+| `otra voz` / `con jorge` | otra voz de Azure |
+| `la grabo yo`, y luego una nota de voz o un audio | espera tu grabación y sincroniza los subtítulos; si no llega a la hora de producción, sale con la voz por defecto |
+| `aprobado` / `aprobado, 6 pm` / `dale, mañana a las 9` | aprobada; a esa hora (o a `publish.default_time`) te sube al hilo lo necesario para publicar |
+| `música 2` / `sin música` | escoge la pista |
+| `reprograma a las 7` / `cancela` | cambia la hora o no la publica |
+| `publicada` | la marca como publicada y la anota en `published.md` |
+
+Si nadie escoge antes de `publish.auto_choice_hour`, se produce la opción 1. Si nadie aprueba antes de `publish.auto_publish_hour` del día, queda aprobada sola.
+
+**El pipeline de video a mano** (`ENGINE` = la carpeta `engine/` del plugin; las skills la encuentran solas)
+
+```bash
+export CONTENT_HOME=$PWD/.content
+ENGINE/historia/hacer.sh out/mi-story voz                         # voz por defecto (config.json → voice)
+VOZ=jorge RATE=-4% ENGINE/historia/hacer.sh out/mi-story voz        # otra voz y velocidad
+ENGINE/historia/hacer.sh out/mi-story grabada ~/nota-de-voz.m4a     # tu propia grabación
+ENGINE/historia/hacer.sh out/mi-story muda                        # solo música, sin TTS
+ENGINE/historia/hacer.sh out/mi-story armar                       # arma + lint + hoja de cuadros; avisa si frases o duración no cuadran con el tipo
+MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render     # video final + su gemelo -sin-musica
+SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render         # solo voz
+ENGINE/historia/hacer.sh out/mi-story portada                     # portada + portada en el cuadro 0
+ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # muestra de 25 s desde el segundo 10
+```
+
+| Parámetro | Dónde | Por defecto |
+|---|---|---|
+| `"tipo"` | el `meta.json` del video | `reel` (`reel`, `reel-demo`, `story`) |
+| `VOZ`, `RATE` | variable de entorno, paso `voz` | `config.json → voice`, `-8%` |
+| `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | variable de entorno, paso `voz` | `650`, `250` |
+| `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | variable de entorno, paso `render` | la música es obligatoria salvo con `SIN_MUSICA=1` |
+| `channel.type`, `channel.id`, `channel.chat_id` | `config.json` | `local` |
+| `calendar`, `research_days` | `config.json` | qué piezas lleva cada día y cuándo se investigan |
+| `schedule.research`, `schedule.watch_every_minutes` | `config.json` | `16:00`, `30` |
+| `publish.auto_choice_hour`, `publish.auto_publish_hour`, `publish.default_time` | `config.json` | `04:00`, `11:00`, `18:00` |
+| `timezone` | `config.json` | la del equipo |
+| `niches`, `vague_audience_regex` | `config.json` | los usa el lint de captions |
+| `agent.allowed_tools`, `agent.watch_command` | `config.json` | herramientas de las corridas programadas y comando del oyente |
 
 ### El tipo de publicación decide la estructura
 
@@ -129,78 +266,25 @@ claude plugin install content-posts@tripii-plugins
 | Narrador | tercera persona, un personaje con nombre | segunda persona, le habla a tu cliente |
 | Cierre | "Comenta PALABRA y te muestro…" | "Respóndeme PALABRA y te muestro…" (las stories no se guardan ni se comentan) |
 
-### Ejemplos de uso
-
-**Desde Claude Code (comandos o palabras normales)**
-
-```text
-/content-setup
-/content-research                      # investiga los días que tocan hoy, según research_days de config.json
-/content-research 2026-12-18           # investiga las piezas de una fecha de producción
-/content-production                    # produce todo lo escogido o lo que vence hoy
-/content-production 2026-12-18-story   # produce solo esa pieza (<fecha>-<pieza>)
-/content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
-/content-reel un reel de 9 frases sobre reservas perdidas, solo música
-/content-reel un reel con mi voz, te paso el audio      # espera tu grabación
-```
-
-**Respuestas en el hilo de Slack de cada pieza**
-
-| Escribes | Qué pasa |
-|---|---|
-| `2` | queda escogida la opción 2 |
-| `2, cambia el gancho por "¿Te pasa esto?"` | la opción 2 con tus correcciones |
-| `sin voz` / `solo música` | el video sale solo con música y subtítulos, sin TTS |
-| `la grabo yo`, y luego una nota de voz o un audio | espera tu grabación y sincroniza los subtítulos con ella; si no llega a la hora de producción, sale con la voz por defecto |
-| `sin música` | solo voz |
-
-Si nadie escoge antes de `auto_choice_hour`, se produce la opción 1.
-
-**El pipeline de video a mano** (`ENGINE` = la carpeta `engine/` del plugin; las skills la encuentran solas)
-
-```bash
-export CONTENT_HOME=$PWD/.content
-ENGINE/historia/hacer.sh out/mi-story voz                       # voz por defecto (config.json → voice)
-VOZ=jorge RATE=-4% ENGINE/historia/hacer.sh out/mi-story voz      # otra voz y velocidad
-ENGINE/historia/hacer.sh out/mi-story grabada ~/nota-de-voz.m4a   # tu propia grabación
-ENGINE/historia/hacer.sh out/mi-story muda                      # solo música, sin TTS
-ENGINE/historia/hacer.sh out/mi-story armar                     # arma + lint + hoja de cuadros; avisa si frases o duración no cuadran con el tipo
-MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render   # video final + su gemelo -sin-musica
-SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render       # solo voz
-ENGINE/historia/hacer.sh out/mi-story portada                   # portada + portada en el cuadro 0
-ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10          # muestra de 25 s desde el segundo 10
-```
-
-| Parámetro | Dónde | Por defecto |
-|---|---|---|
-| `"tipo"` | el `meta.json` del video | `reel` (`reel`, `reel-demo`, `story`) |
-| `VOZ`, `RATE` | variable de entorno, paso `voz` | `config.json → voice`, `-8%` |
-| `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | variable de entorno, paso `voz` | `650`, `250` |
-| `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | variable de entorno, paso `render` | la música es obligatoria salvo con `SIN_MUSICA=1` |
-| `calendar`, `research_days` | `config.json` | qué piezas lleva cada día y cuándo se investigan |
-| `publish.auto_choice_hour` | `config.json` | `04:00` |
-| `niches`, `vague_audience_regex` | `config.json` | los usa el lint de captions |
-| `slack.channel` | `config.json` | id del canal donde van los hilos |
-
 ### Motor vs. marca
 
 | En el plugin (igual para todos) | En `.content/` de cada proyecto |
 |---|---|
-| skills, `engine/historia` (plantilla y pipeline de video), `engine/tools` (Slack, voz, música, lint de captions, cronómetro de reels), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (llaves, nunca en git), `state/`, `out/`, `videos/` |
+| skills, `engine/channel` (Slack, Telegram, local, oyente), `engine/historia` (plantilla y pipeline de video), `engine/tools` (voz, música, lint de captions, cronómetro de reels, programación), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (llaves, nunca en git), `state/`, `out/`, `videos/`, `logs/` |
 
 ### Requisitos
 
-`node` ≥ 20, `ffmpeg`, `python3`. Voz: Azure AI Speech (opcional; sin llaves los videos salen sin voz). Slack: un bot con `chat:write`, `files:write` y `channels:history` en el canal de `config.json`.
+`node` ≥ 20, `ffmpeg`, `python3`. Voz: Azure AI Speech (opcional; sin llaves, los videos salen solo con música). Canal: ver "Conectar el canal".
 
-### Lo que todavía no trae (v0.1)
+### Lo que todavía no trae
 
-Vigía de hilos (registrar elección y aprobación al responder), publicación automática por la API de Meta, plazo de publicación por defecto, analítica diaria y programación. Hoy cada paso se corre a mano o con tus propias tareas programadas.
+Publicación automática en Instagram por la API de Meta (hoy te avisa a la hora y publicas tú), analítica diaria, WhatsApp, Discord y Teams.
 
 ---
 
 ## Português
 
-Uma máquina de posts para Instagram empacotada como plugin do Claude Code. Pesquisa dores reais com fonte, propõe 3 opções por peça no Slack, produz carrosséis, stories e reels no formato "história" (voz opcional + música já mixada) e faz QA antes de pedir aprovação.
+Uma máquina de posts para Instagram empacotada como plugin do Claude Code. Pesquisa dores reais com fonte, propõe 3 opções por peça, produz carrosséis, stories e reels no formato "história" (voz opcional + música já mixada), faz QA e avisa a hora de publicar. Você escolhe e aprova pelo **Telegram**, pelo **Slack** ou **aqui mesmo no Claude Code** (canal local).
 
 ### Instalar
 
@@ -211,10 +295,106 @@ claude plugin install content-posts@tripii-plugins
 
 ### Primeiro uso (na raiz do projeto da marca)
 
-1. `/content-setup`: entrevista você e cria `.content/` (marca, estratégia, dores, demos, música, config).
-2. `/content-research`: 3 opções por peça, cada uma na sua thread do Slack.
-3. `/content-production`: produz a opção escolhida (ou a 1 se ninguém escolher) e envia para aprovação.
-4. `/content-reel`: o formato de vídeo, também avulso ("faça um reel sobre…").
+1. `/content-setup`: entrevista você, cria `.content/` (marca, estratégia, dores, demos, música, config), conecta o canal passo a passo e, se quiser, agenda as execuções.
+2. `/content-research`: 3 opções por peça, cada uma na sua thread.
+3. Você escolhe na thread. `/content-watch` (ou o ouvinte ao vivo) registra a sua resposta.
+4. `/content-production`: produz a opção escolhida (ou a 1 se ninguém escolher) e envia na thread para aprovação.
+5. Você aprova com um horário; nessa hora o vigia envia na thread o vídeo, a capa e a legenda para você publicar.
+6. `/content-reel`: o formato de vídeo, também avulso ("faça um reel sobre…").
+
+### Conectar o canal
+
+Escolha um em `config.json → channel.type`. O `/content-setup` acompanha você em cada passo; este é o mesmo guia. No final, teste:
+
+```bash
+CONTENT_HOME=.content node <ENGINE>/channel/channel.mjs test
+```
+
+**Local (nada para conectar).** `"channel": {"type": "local"}`. As opções e os vídeos aparecem no chat do Claude Code e você responde ali mesmo ("la 2", "aprobado a las 6"). Ideal para testar. Não há ouvinte ao vivo: o vigia roda quando você responde.
+
+**Telegram (5 minutos).**
+1. No Telegram abra o **@BotFather**, envie `/newbot`, dê um nome e um usuário terminado em `bot`. Cole o token em `.content/.env` como `TELEGRAM_BOT_TOKEN=...`.
+2. **Só você:** abra o chat com o bot e mande "oi". **Com a equipe:** crie um grupo, adicione o bot e escreva algo; depois no @BotFather `/setprivacy` → seu bot → **Disable**, para o bot ler todas as respostas do grupo.
+3. `node <ENGINE>/channel/channel.mjs telegram-chat-id` lista os chats que escreveram para o bot. Copie o id: `"channel": {"type": "telegram", "chat_id": -100123...}`.
+4. Sempre **responda** (deslizar ou "Responder") à mensagem da peça, para ele saber de qual peça você fala. Áudios servem para "la grabo yo".
+
+Limites do Telegram: bots enviam arquivos de até 50 MB e baixam até 20 MB. Se nada ler o bot por 24 horas (ouvinte desligado e computador dormindo), o Telegram descarta essas respostas: envie de novo.
+
+**Slack (15 minutos).**
+1. Em **api.slack.com/apps** → *Create New App* → *From scratch* → seu workspace.
+2. *OAuth & Permissions* → *Bot Token Scopes*: `chat:write`, `files:write`, `files:read`, `channels:history` (e `groups:history` se o canal for privado). *Install to Workspace* e copie o token `xoxb-...` para `.content/.env` como `SLACK_BOT_TOKEN=`.
+3. Para reagir na hora: *Socket Mode* → ativar → crie um token com `connections:write` e copie como `SLACK_APP_TOKEN=xapp-...`. Depois *Event Subscriptions* → ativar → *Subscribe to bot events*: `message.channels` (e `message.groups` se for privado). Reinstale o app se o Slack pedir.
+4. No canal digite `/invite @seu-app`. O id do canal fica no fim de *Ver detalhes do canal* (`C0...`): `"channel": {"type": "slack", "id": "C0..."}`.
+
+### Agendar as execuções
+
+```bash
+bash <ENGINE>/tools/schedule.sh print     # mostra o que será agendado
+bash <ENGINE>/tools/schedule.sh install   # instala no crontab (Mac e Linux)
+bash <ENGINE>/tools/schedule.sh remove    # remove
+```
+
+Agenda a pesquisa (`schedule.research`, nos `research_days`), a produção (`publish.auto_choice_hour`, nos dias do `calendar`), um vigia de reserva a cada `schedule.watch_every_minutes` e, com Telegram ou Slack, o ouvinte ao vivo, que acorda o vigia assim que alguém responde. O vigia agendado só abre o Claude quando há algo a fazer (respostas novas, um prazo vencido ou uma hora de publicar), então não gasta quando nada acontece. O computador precisa estar ligado e o `claude` com sessão iniciada. Os comandos do Claude podem ser mudados em `config.json → agent`.
+
+### Exemplos de uso
+
+Os comandos e as respostas ficam em espanhol, porque as skills estão em espanhol.
+
+```text
+/content-research                      # pesquisa o que está previsto para hoje, conforme research_days
+/content-research 2026-12-18           # pesquisa as peças de uma data de produção
+/content-production                    # produz tudo o que foi escolhido ou vence hoje
+/content-production 2026-12-18-story   # produz só essa peça (<data>-<peça>)
+/content-watch                         # lê as threads e age (canal local: depois de você responder)
+/content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
+/content-reel un reel de 9 frases sobre reservas perdidas, solo música
+```
+
+**Respostas na thread de cada peça**
+
+| Você escreve | O que acontece |
+|---|---|
+| `2` | a opção 2 fica escolhida |
+| `2, cambia el gancho por "¿Te pasa esto?"` | a opção 2 com as suas correções |
+| `ninguna` / `otras` | 3 opções novas (até 2 rodadas) |
+| `sin voz` / `solo música` | o vídeo sai só com música e legendas, sem TTS |
+| `otra voz` / `con jorge` | outra voz do Azure |
+| `la grabo yo`, e depois um áudio | espera a sua gravação e sincroniza as legendas; se não chegar até a hora da produção, sai com a voz padrão |
+| `aprobado` / `aprobado, 6 pm` / `dale, mañana a las 9` | aprovada; nessa hora (ou em `publish.default_time`) envia o necessário para publicar |
+| `música 2` / `sin música` | escolhe a faixa |
+| `reprograma a las 7` / `cancela` | muda a hora ou não publica |
+| `publicada` | marca como publicada e registra em `published.md` |
+
+Se ninguém escolher até `publish.auto_choice_hour`, a opção 1 é produzida. Se ninguém aprovar até `publish.auto_publish_hour` do dia, ela é aprovada automaticamente.
+
+**O pipeline de vídeo manualmente** (`ENGINE` = a pasta `engine/` do plugin; as skills a encontram sozinhas)
+
+```bash
+export CONTENT_HOME=$PWD/.content
+ENGINE/historia/hacer.sh out/mi-story voz                         # voz padrão (config.json → voice)
+VOZ=jorge RATE=-4% ENGINE/historia/hacer.sh out/mi-story voz        # outra voz e velocidade
+ENGINE/historia/hacer.sh out/mi-story grabada ~/nota-de-voz.m4a     # a sua própria gravação
+ENGINE/historia/hacer.sh out/mi-story muda                        # só música, sem TTS
+ENGINE/historia/hacer.sh out/mi-story armar                       # monta + lint + folha de quadros; avisa se frases ou duração não batem com o tipo
+MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render     # vídeo final + a versão -sin-musica
+SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render         # só voz
+ENGINE/historia/hacer.sh out/mi-story portada                     # capa + capa no quadro 0
+ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # amostra de 25 s a partir do segundo 10
+```
+
+| Parâmetro | Onde | Padrão |
+|---|---|---|
+| `"tipo"` | o `meta.json` do vídeo | `reel` (`reel`, `reel-demo`, `story`) |
+| `VOZ`, `RATE` | variável de ambiente, passo `voz` | `config.json → voice`, `-8%` |
+| `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | variável de ambiente, passo `voz` | `650`, `250` |
+| `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | variável de ambiente, passo `render` | a música é obrigatória, exceto com `SIN_MUSICA=1` |
+| `channel.type`, `channel.id`, `channel.chat_id` | `config.json` | `local` |
+| `calendar`, `research_days` | `config.json` | quais peças em cada dia e quando pesquisá-las |
+| `schedule.research`, `schedule.watch_every_minutes` | `config.json` | `16:00`, `30` |
+| `publish.auto_choice_hour`, `publish.auto_publish_hour`, `publish.default_time` | `config.json` | `04:00`, `11:00`, `18:00` |
+| `timezone` | `config.json` | a da equipe |
+| `niches`, `vague_audience_regex` | `config.json` | usados pelo lint de legendas |
+| `agent.allowed_tools`, `agent.watch_command` | `config.json` | ferramentas das execuções agendadas e comando do ouvinte |
 
 ### O tipo de publicação define a estrutura
 
@@ -225,71 +405,16 @@ claude plugin install content-posts@tripii-plugins
 | Narrador | terceira pessoa, um personagem com nome | segunda pessoa, fala com o seu cliente |
 | Fechamento | "Comente PALAVRA e eu te mostro…" | "Me responda PALAVRA e eu te mostro…" (stories não podem ser salvos nem comentados) |
 
-### Exemplos de uso
-
-Os comandos e as respostas no Slack ficam em espanhol, porque as skills estão em espanhol.
-
-**No Claude Code (comandos ou palavras normais)**
-
-```text
-/content-setup
-/content-research                      # pesquisa os dias previstos para hoje, conforme research_days do config.json
-/content-research 2026-12-18           # pesquisa as peças de uma data de produção
-/content-production                    # produz tudo o que foi escolhido ou vence hoje
-/content-production 2026-12-18-story   # produz só essa peça (<data>-<peça>)
-/content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
-/content-reel un reel de 9 frases sobre reservas perdidas, solo música
-/content-reel un reel con mi voz, te paso el audio      # espera a sua gravação
-```
-
-**Respostas na thread do Slack de cada peça**
-
-| Você escreve | O que acontece |
-|---|---|
-| `2` | a opção 2 fica escolhida |
-| `2, cambia el gancho por "¿Te pasa esto?"` | a opção 2 com as suas correções |
-| `sin voz` / `solo música` | o vídeo sai só com música e legendas, sem TTS |
-| `la grabo yo`, e depois um áudio | espera a sua gravação e sincroniza as legendas com ela; se não chegar até a hora da produção, sai com a voz padrão |
-| `sin música` | só voz |
-
-Se ninguém escolher até `auto_choice_hour`, a opção 1 é produzida.
-
-**O pipeline de vídeo manualmente** (`ENGINE` = a pasta `engine/` do plugin; as skills a encontram sozinhas)
-
-```bash
-export CONTENT_HOME=$PWD/.content
-ENGINE/historia/hacer.sh out/mi-story voz                       # voz padrão (config.json → voice)
-VOZ=jorge RATE=-4% ENGINE/historia/hacer.sh out/mi-story voz      # outra voz e velocidade
-ENGINE/historia/hacer.sh out/mi-story grabada ~/nota-de-voz.m4a   # a sua própria gravação
-ENGINE/historia/hacer.sh out/mi-story muda                      # só música, sem TTS
-ENGINE/historia/hacer.sh out/mi-story armar                     # monta + lint + folha de quadros; avisa se frases ou duração não batem com o tipo
-MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render   # vídeo final + a versão -sin-musica
-SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render       # só voz
-ENGINE/historia/hacer.sh out/mi-story portada                   # capa + capa no quadro 0
-ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10          # amostra de 25 s a partir do segundo 10
-```
-
-| Parâmetro | Onde | Padrão |
-|---|---|---|
-| `"tipo"` | o `meta.json` do vídeo | `reel` (`reel`, `reel-demo`, `story`) |
-| `VOZ`, `RATE` | variável de ambiente, passo `voz` | `config.json → voice`, `-8%` |
-| `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | variável de ambiente, passo `voz` | `650`, `250` |
-| `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | variável de ambiente, passo `render` | a música é obrigatória, exceto com `SIN_MUSICA=1` |
-| `calendar`, `research_days` | `config.json` | quais peças em cada dia e quando pesquisá-las |
-| `publish.auto_choice_hour` | `config.json` | `04:00` |
-| `niches`, `vague_audience_regex` | `config.json` | usados pelo lint de legendas |
-| `slack.channel` | `config.json` | id do canal onde ficam as threads |
-
 ### Motor vs. marca
 
 | No plugin (igual para todos) | Em `.content/` de cada projeto |
 |---|---|
-| skills, `engine/historia` (template e pipeline de vídeo), `engine/tools` (Slack, voz, música, lint de legendas, cronômetro de reels), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (chaves, nunca no git), `state/`, `out/`, `videos/` |
+| skills, `engine/channel` (Slack, Telegram, local, ouvinte), `engine/historia` (template e pipeline de vídeo), `engine/tools` (voz, música, lint de legendas, cronômetro de reels, agendamento), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (chaves, nunca no git), `state/`, `out/`, `videos/`, `logs/` |
 
 ### Requisitos
 
-`node` ≥ 20, `ffmpeg`, `python3`. Voz: Azure AI Speech (opcional; sem chaves os vídeos saem sem voz). Slack: um bot com `chat:write`, `files:write` e `channels:history` no canal definido em `config.json`. As skills e os prompts estão em espanhol; o idioma do conteúdo vem do `config.json`.
+`node` ≥ 20, `ffmpeg`, `python3`. Voz: Azure AI Speech (opcional; sem chaves os vídeos saem só com música). Canal: ver "Conectar o canal".
 
-### Ainda não inclui (v0.1)
+### Ainda não inclui
 
-Vigia de threads (registrar escolha e aprovação quando alguém responde), publicação automática pela API da Meta, prazo padrão de publicação, analytics diário e agendamento. Hoje cada passo roda manualmente ou pelas suas próprias tarefas agendadas.
+Publicação automática no Instagram pela API da Meta (hoje avisa na hora e você publica), analytics diário, WhatsApp, Discord e Teams.

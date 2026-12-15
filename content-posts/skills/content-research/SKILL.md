@@ -1,6 +1,6 @@
 ---
 name: content-research
-description: Investigación de la máquina de posts (plugin content-posts). Busca dolores documentados con fuente y señales del momento, y propone 3 opciones por pieza según el calendario de .content/config.json (carrusel, story, reel, reel-demo), cada pieza en su propio hilo de Slack para que el equipo escoja. Úsala en su corrida programada o cuando pidan "ideas para los posts de mañana", "investiga contenido" o "propón opciones".
+description: Investigación de la máquina de posts (plugin content-posts). Busca dolores documentados con fuente y señales del momento, y propone 3 opciones por pieza según el calendario de .content/config.json (carrusel, story, reel, reel-demo), cada pieza en su propio hilo del canal (Slack, Telegram o local) para que el equipo escoja. Úsala en su corrida programada o cuando pidan "ideas para los posts de mañana", "investiga contenido" o "propón opciones".
 ---
 
 # Investigación de contenido
@@ -9,13 +9,14 @@ description: Investigación de la máquina de posts (plugin content-posts). Busc
 
 **Lee completos antes de empezar:** `HOME/strategy.md` (manda sobre todo salvo las reglas de veracidad), `HOME/brand.md`, `HOME/pains.md`, `HOME/demos.md`, `HOME/LEARNINGS.md`, `HOME/published.md` (créalo vacío si no existe) y, si existen, `HOME/analytics.md` y `HOME/team-ideas.md`.
 
-## Slack (siempre como el bot)
+## El canal (Slack, Telegram o local)
 
-`CONTENT_HOME=HOME node ENGINE/tools/slack.mjs …`. Nunca uses un conector de Slack que escriba con la cuenta de una persona.
-- `post [--thread <ts>] --text-file <f>` → imprime el `ts`. Formato mrkdwn.
-- `upload --thread <ts> --file <ruta> --comment "<texto>"`.
-- `thread --thread <ts> [--since <ts>]` → una línea JSON por mensaje (`machine: true` = lo escribió la máquina).
-Si Slack falla dos veces, guarda el estado con `"thread_ts": null` y el contenido en `HOME/state/<PROD>-<PIEZA>.md`.
+`CONTENT_HOME=HOME node ENGINE/channel/channel.mjs …` (el tipo sale de `config.json → channel.type`). Nunca uses un conector que escriba con la cuenta de una persona.
+- `post [--thread <id>] --text-file <f>` → imprime el id del mensaje. Formato: `*negrita*` y `_cursiva_`.
+- `upload --thread <id> --file <ruta> --comment "<texto>"`.
+- `thread --thread <id> [--since <id>]` → una línea JSON por mensaje (`machine: true` = lo escribió la máquina).
+- En el canal **local** los mensajes también salen en esta conversación: muéstraselos a la persona y dile que responda aquí mismo.
+Si el canal falla dos veces, guarda el estado con `"thread_ts": null` y el contenido en `HOME/state/<PROD>-<PIEZA>.md`.
 
 ## Reglas duras (si una opción las rompe, no se propone)
 
@@ -50,7 +51,7 @@ Con al menos dos nichos distintos si hay material para ambos, cada una con un do
 - **Reel / reel-demo:** el **libreto en formato historia** de la skill `content-reel` (9 frases, 75 a 95 palabras, solo lo hablado, cierre "Comenta PALABRA y te muestro…"), la **palabra clave**, el **gancho en pregunta de la portada** y el **plan de pantalla** (un objeto animado por frase; la demo dentro de un celular en las frases 7 y 8). Cronométralo: frases en un archivo y `python3 ENGINE/tools/reel-beats.py <archivo>`; si dice `REVISAR`, reescribe. Pon la duración estimada.
 - **Story:** por defecto un video `tipo: story` de `content-reel`: 4 frases en segunda persona (situación y problema · golpe · "Con <marca>, …" + beneficio · "Respóndeme PALABRA y te muestro …"), 12 a 20 s. Nunca "guarda" ni "comenta". Estática (1 a 3 pantallas) solo para una pregunta escrita. Sin stickers (la API de Meta no los pone): la pregunta va escrita con opciones numeradas y "Respóndenos por DM".
 
-## Paso 3. Publicar en Slack
+## Paso 3. Publicar en el canal
 
 Un hilo por pieza (carrusel, reel/reel-demo, story):
 1. Mensaje principal: `<Pieza> del <día> <PROD>: 3 opciones` + una línea por opción (`1. [<nicho>] <hook> · <dolor>`) + "Responde en este hilo con el número y tus correcciones." En reel/reel-demo/story con movimiento agrega: "Sale completo con voz y música. Si nadie escoge, a las <auto_choice_hour> del <PROD> produzco la opción 1. *sin voz* lo deja solo con música y textos; *la grabo yo* espera tu audio (si no llega a tiempo, sale con la voz por defecto)."
@@ -62,7 +63,7 @@ Un hilo por pieza (carrusel, reel/reel-demo, story):
 `HOME/state/<PROD>-<PIEZA>.json`:
 ```json
 { "prod_date": "<PROD>", "piece": "<carrusel|reel|reel-demo|story>", "research_date": "<HOY>",
-  "channel": "<config.slack.channel>", "thread_ts": "<ts>", "status": "awaiting_choice",
+  "channel": "<config.channel.type>", "thread_ts": "<ts>", "status": "awaiting_choice",
   "last_seen_ts": "<ts del último mensaje>", "regen_count": 0, "rejected": [],
   "options": [ { "n": 1, "format": "<pieza>", "niche": "<id>", "pain": "<id>", "hook": "...", "demo": "...",
                  "cta": "...", "slides": [] , "script": [], "keyword": "", "cover_hook": "", "screen_plan": [], "story": [] } ] }
