@@ -47,7 +47,17 @@ Círculo de la historia, una frase por paso: 1 personaje y lugar · 2 qué quier
 
 ## 3. Voz y sincronía
 
-**La voz es opcional; por defecto va.** Sin voz ("sin voz", `voice: "none"`): la voz se genera igual (da los tiempos) y el render lleva `SIN_VOZ=1`. Sin música solo si lo piden (`SIN_MUSICA=1`). Otra voz: `VOZ=<nombre>`.
+**Tres modos de voz (reel, reel-demo y story por igual). Por defecto, la voz de `config.json → voice`**; los otros dos solo si el hilo o el estado los piden:
+
+| Modo | Cuándo | Paso de voz | Estado |
+|---|---|---|---|
+| **TTS** (por defecto) | siempre que nadie pida otra cosa | `hacer.sh <carpeta> voz` (otra voz de TTS solo si la piden: `VOZ=<nombre>`) | `voice_name` |
+| **Solo música** | "sin voz", "solo música", "sin audio" | `hacer.sh <carpeta> muda`: no usa TTS, deja silencio y tiempos estimados (2,7 palabras/s, pausas de 650/250 ms) para los subtítulos; el render quita la voz sola (`voice: "none"` en `voice.json`) y sale con música y subtítulos | `voice: "none"` |
+| **Grabación propia** | "la grabo yo", "espera mi voz", o llega un audio al hilo | se espera el audio; cuando llega: `hacer.sh <carpeta> grabada <audio>` (limpia silencios de punta y volumen, y alinea y ancla los tiempos a la grabación) | `voice: "recording"`, `status: "awaiting_recording"` hasta que llegue |
+
+- **Esperar la grabación:** la pieza no se produce hasta que llegue el audio. Si a la hora de producción del `prod_date` no llegó, sale con la voz de TTS por defecto y se dice en el hilo. Nunca sin voz por falta de grabación: el modo por defecto es TTS.
+- **La grabación tiene que decir el guion.** Si `grabada` falla en el anclaje (frases cambiadas o saltadas), transcribe lo que se dijo, ajusta `guion.json` a eso (sin romper las reglas de marca) y repite `grabada`. Pide una pausa de ~1 s entre frases al grabar.
+- Sin música solo si lo piden (`SIN_MUSICA=1`).
 
 ```bash
 ENGINE/historia/hacer.sh <carpeta> voz

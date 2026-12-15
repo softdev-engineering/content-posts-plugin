@@ -53,7 +53,7 @@ Con al menos dos nichos distintos si hay material para ambos, cada una con un do
 ## Paso 3. Publicar en Slack
 
 Un hilo por pieza (carrusel, reel/reel-demo, story):
-1. Mensaje principal: `<Pieza> del <día> <PROD>: 3 opciones` + una línea por opción (`1. [<nicho>] <hook> · <dolor>`) + "Responde en este hilo con el número y tus correcciones." En reel/reel-demo/story con movimiento agrega: "Sale completo con voz y música. Si nadie escoge, a las <auto_choice_hour> del <PROD> produzco la opción 1. *sin voz* lo deja solo con música y textos."
+1. Mensaje principal: `<Pieza> del <día> <PROD>: 3 opciones` + una línea por opción (`1. [<nicho>] <hook> · <dolor>`) + "Responde en este hilo con el número y tus correcciones." En reel/reel-demo/story con movimiento agrega: "Sale completo con voz y música. Si nadie escoge, a las <auto_choice_hour> del <PROD> produzco la opción 1. *sin voz* lo deja solo con música y textos; *la grabo yo* espera tu audio (si no llega a tiempo, sale con la voz por defecto)."
 2. En el hilo, un mensaje por opción con todo el detalle.
 3. En el primer hilo de la corrida, un mensaje con las señales y sus fuentes.
 
