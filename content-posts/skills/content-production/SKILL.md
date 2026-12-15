@@ -32,7 +32,8 @@ Exactamente la skill `content-reel`: carpeta `HOME/videos/<prod_date>-<slug>/`, 
 - Entrega: `reel.mp4` (= `historia-<slug>-portada.mp4`), `reel-sin-musica.mp4`, `portada.jpg`, `caption.md`. En `delivered`: `"music_baked": 1`.
 
 ### Story (1080x1920)
-- 1 a 3 pantallas; al menos una en movimiento. Estática: HTML → PNG. Con movimiento: formato historia corto (2 o 3 frases, máximo 15 s), completo con voz y música 1: `pantalla-<n>.mp4` + `pantalla-<n>-sin-musica.mp4`.
+- Por defecto UN video `tipo: story` de `content-reel` (sección 0): 4 frases en segunda persona, 12 a 20 s, cierre "Respóndeme PALABRA", entregado como `pantalla-1.mp4` + `pantalla-1-sin-musica.mp4`. Estática (1 a 3 pantallas) solo para una pregunta escrita.
+- Si hay varias pantallas, al menos una en movimiento. Estática: HTML → PNG. Con movimiento: formato historia corto (2 o 3 frases, máximo 15 s), completo con voz y música 1: `pantalla-<n>.mp4` + `pantalla-<n>-sin-musica.mp4`.
 - Zona libre arriba (y<220) y abajo (y>1650). Sin stickers: la pregunta va escrita y "Respóndenos por DM".
 - Cierre de story: nunca "guarda" ni "comenta": "Respóndeme PALABRA y te muestro …" con `cierre-story.*`. Corta (2 o 3 frases) salvo que pidan la larga.
 

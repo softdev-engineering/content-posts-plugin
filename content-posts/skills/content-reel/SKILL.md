@@ -9,15 +9,32 @@ description: Formato único de los videos verticales de la máquina de posts (pl
 
 Requisitos: `ffmpeg`, `node` ≥ 20 (`npx hyperframes` para lint, snapshot, check, render y Whisper), y para la voz `HOME/.venv` con `azure-cognitiveservices-speech` + `AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION` en `HOME/.env` (ver `content-setup`).
 
+## 0. Tipo de publicación (decide la estructura)
+
+Cada video declara su tipo en `meta.json` → `"tipo"`: `reel`, `reel-demo` o `story` (en la máquina es el `piece` del estado; en un pedido suelto, pregúntalo; sin dato, `reel`). El tipo decide guion, duración y cierre; voz, subtítulos, objetos, música y portada son iguales.
+
+| | `reel` / `reel-demo` | `story` |
+|---|---|---|
+| Frases | 9 (círculo de la historia, sección 2) | 4 |
+| Palabras | 75 a 95 | 35 a 50 |
+| Duración | 30 a 40 s | 12 a 20 s |
+| Narrador | tercera persona, personaje con nombre | segunda persona, le habla al cliente; sin personaje |
+| Estructura | personaje · quiere · problema · golpe · por qué · consecuencia · "Con <marca>, …" · beneficio · cierre | 1 situación y problema · 2 golpe concreto · 3 "Con <marca>, …" + beneficio · 4 cierre |
+| Cierre | "Comenta PALABRA y te muestro …" (caja de comentario + "Publicar") | "Respóndeme PALABRA y te muestro …" (`ENGINE/historia/cierre-story.*`) |
+| Nunca | — | "guarda" (las stories no se guardan) ni "comenta" (no tienen comentarios) |
+| Demo real | frases 7 y 8 | frase 3 |
+
+La story es corta porque en stories la gente pasa con el pulgar; responder abre un DM, la mejor señal para Instagram y para ventas. `hacer.sh armar` avisa si las frases o la duración no cuadran con el tipo.
+
 ## 1. Carpeta (una por video: `HOME/videos/<prod_date>-<slug>/`)
 
 - `guion.json`: `{"final": {"script": ["frase 1", …, "frase 9"]}}` (un estado sirve tal cual).
-- `meta.json`: `{"slug": "...", "serie": "...", "n": 1, "total": 10, "keys": [[palabras en rosado de la frase 1], …]}`. Cada palabra de `keys` EXACTA como en el guion, con su puntuación (`"mañana."`), 1 a 3 por frase. Sin `n`, no sale contador; sin `serie`, la de config.json.
+- `meta.json`: `{"slug": "...", "tipo": "reel|reel-demo|story", "serie": "...", "n": 1, "total": 10, "keys": [[palabras en rosado de la frase 1], …]}`. Cada palabra de `keys` EXACTA como en el guion, con su puntuación (`"mañana."`), 1 a 3 por frase. Sin `n`, no sale contador; sin `serie`, la de config.json.
 - `heroes.html`: un objeto por frase (`<div class="hero" id="h0">…`), dentro de la banda y=560 a y=1380.
 - `animacion.js`: la animación (abajo). `portada.json`: `{"titulo": "¿…?", "clave": "palabra en rosado", "linea": n, "en": 0.8}`.
 `hacer.sh` pone lo demás (fuente, logos, `generar.py`, `estilo.css`, `brand.json`).
 
-## 2. Guion: 9 frases, 75 a 95 palabras
+## 2. Guion del reel: 9 frases, 75 a 95 palabras (la story sigue la tabla de la sección 0)
 
 Círculo de la historia, una frase por paso: 1 personaje y lugar · 2 qué quiere · 3 aparece el problema · 4 el golpe, corto · 5 por qué pasa · 6 la consecuencia · 7 "Con <marca>, …" (la solución concreta) · 8 el beneficio que se ve · 9 reel: "Comenta PALABRA y te muestro …"; story: "Respóndeme PALABRA y te muestro …".
 
@@ -26,7 +43,7 @@ Círculo de la historia, una frase por paso: 1 personaje y lugar · 2 qué quier
 - Personajes ficticios con nombres distintos dentro de una serie (ojo con reemplazos de texto: "Andrés" → "Julián" volvió "San Andrés" "San Julián").
 - El nicho queda claro en la frase 1 o 2. Solo lo que el producto hace HOY. Cifras ilustrativas de precio valen; de tracción o resultados de clientes, nunca.
 - Una respiración por frase: ninguna de más de ~20 palabras ni ~5 s.
-- Story con movimiento: idealmente 2 o 3 frases (gancho, golpe, "Respóndeme PALABRA"; 8 a 15 s): en stories la gente pasa con el pulgar. La historia de 9 frases queda para el reel, salvo que pidan la larga. Compartir un reel en stories solo se hace a mano desde la app. Reel-demo: la demo real es el objeto de las frases 7 y 8.
+- Story con movimiento: sección 0 (4 frases, 12 a 20 s, "Respóndeme PALABRA"). Compartir un reel en stories solo se hace a mano desde la app.
 
 ## 3. Voz y sincronía
 

@@ -48,7 +48,7 @@ Con al menos dos nichos distintos si hay material para ambos, cada una con un do
 - **Demo:** archivo exacto + momento. **CTA:** uno.
 - **Carrusel:** texto de cada slide (5 a 8).
 - **Reel / reel-demo:** el **libreto en formato historia** de la skill `content-reel` (9 frases, 75 a 95 palabras, solo lo hablado, cierre "Comenta PALABRA y te muestro…"), la **palabra clave**, el **gancho en pregunta de la portada** y el **plan de pantalla** (un objeto animado por frase; la demo dentro de un celular en las frases 7 y 8). Cronométralo: frases en un archivo y `python3 ENGINE/tools/reel-beats.py <archivo>`; si dice `REVISAR`, reescribe. Pon la duración estimada.
-- **Story:** 1 a 3 pantallas con su texto. Sin stickers (la API de Meta no los pone): la pregunta va escrita con opciones numeradas y "Respóndenos por DM".
+- **Story:** por defecto un video `tipo: story` de `content-reel`: 4 frases en segunda persona (situación y problema · golpe · "Con <marca>, …" + beneficio · "Respóndeme PALABRA y te muestro …"), 12 a 20 s. Nunca "guarda" ni "comenta". Estática (1 a 3 pantallas) solo para una pregunta escrita. Sin stickers (la API de Meta no los pone): la pregunta va escrita con opciones numeradas y "Respóndenos por DM".
 
 ## Paso 3. Publicar en Slack
 

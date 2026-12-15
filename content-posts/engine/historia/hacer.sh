@@ -24,6 +24,16 @@ case "$2" in
     python3 "$B/alinear.py" "$D" && python3 "$B/anclar.py" "$D" ;;
   armar)
     cd "$D"; python3 generar.py
+    python3 -c "
+import json
+m=json.load(open('meta.json')); V=json.load(open('assets/voz/voice.json')); t=m.get('tipo','reel'); n=len(V['lines']); d=V['duration_s']
+r={'story':(4,4,12,20)}.get(t,(9,9,30,40))
+ok=r[0]<=n<=r[1] and r[2]<=d<=r[3]
+print(f'tipo {t}: {n} frases, {d:.1f} s de voz', '(ok)' if ok else f'AVISO: un {t} lleva {r[0]} frases y {r[2]}-{r[3]} s')
+cierre=V['lines'][-1]['text'].lower()
+if t=='story' and ('guarda' in cierre or 'comenta' in cierre): print('AVISO: una story no se guarda ni se comenta; cierra con Respóndeme PALABRA')
+if t!='story' and 'respónde' in cierre: print('AVISO: el cierre Respóndeme es de story; en reel va Comenta PALABRA')
+"
     npx hyperframes lint 2>&1 | grep -E "error|✗" | head -20
     T=$(python3 -c "import json;V=json.load(open('assets/voz/voice.json'));print(','.join('%.2f,%.2f' % ((l['start']+l['end'])/2, l['end']-.15) for l in V['lines'])+',%.2f' % (V['duration_s']+2.5))")
     npx hyperframes snapshot --at "$T" --no-end -o snaps 2>&1 | grep contact-sheet
