@@ -1,6 +1,6 @@
 ---
 name: content-setup
-description: Prepara un proyecto para la máquina de posts (plugin content-posts). Entrevista al dueño de la marca y crea .content/ con config.json, brand.md, strategy.md, pains.md, demos.md, music-style.md, pronunciation.json y LEARNINGS.md, instala la voz (Azure), conecta el canal (Slack, Telegram o local, paso a paso) y deja programadas las corridas. Úsala la primera vez, cuando alguien diga "configura el contenido de mi marca", o cuando otra skill del plugin no encuentre .content/config.json.
+description: Prepara un proyecto para la máquina de posts (plugin content-posts). Entrevista al dueño de la marca y crea .content/ con config.json, brand.md, strategy.md, pains.md, demos.md, music-style.md, pronunciation.json y LEARNINGS.md, instala la voz (Azure), conecta el canal con content-connect, deja programadas las corridas y revisa todo con content-doctor. Úsala la primera vez, cuando alguien diga "configura el contenido de mi marca", o cuando otra skill del plugin no encuentre .content/config.json.
 ---
 
 # Configurar la máquina de posts
@@ -43,24 +43,17 @@ grep -qxF '.content/.env' .gitignore 2>/dev/null || echo '.content/.env' >> .git
 - Voz (opcional, Azure AI Speech): `python3 -m venv .content/.venv && .content/.venv/bin/pip install azure-cognitiveservices-speech` y llaves en `.content/.env`. Sin llaves, los videos salen sin voz (`SIN_VOZ=1`) y con música.
 - Video: `node` ≥ 20, `ffmpeg`, y `npx hyperframes` (lo baja solo la primera vez).
 
-## 5. Conectar el canal (acompaña cada paso; no pidas solo el token)
+## 5. Conectar el canal
 
-La guía con capturas está en el README del plugin, sección "Conectar el canal". Al terminar, prueba con `CONTENT_HOME=.content node "$ENGINE/channel/channel.mjs" test`.
-- **Local:** `"channel": {"type": "local"}`. Nada más. Las opciones salen en este chat y la persona responde aquí.
-- **Telegram:**
-  1. En Telegram, abre @BotFather → `/newbot` → nombre y usuario (termina en `bot`). Copia el token a `.content/.env` como `TELEGRAM_BOT_TOKEN=`.
-  2. Solo tú: abre el chat con tu bot y mándale "hola". Equipo: crea un grupo, agrega el bot y escribe algo; en @BotFather `/setprivacy` → el bot → `Disable`, para que lea todas las respuestas del grupo.
-  3. `channel.mjs telegram-chat-id` lista los chats; pon el id en `"channel": {"type": "telegram", "chat_id": <id>}`.
-- **Slack:**
-  1. api.slack.com/apps → *Create New App* → *From scratch*, en su workspace.
-  2. *OAuth & Permissions* → Bot Token Scopes: `chat:write`, `files:write`, `files:read`, `channels:history` (y `groups:history` si el canal es privado). *Install to Workspace* y copia el `xoxb-…` como `SLACK_BOT_TOKEN=`.
-  3. Para el vigía en vivo: *Socket Mode* → activar → crea un token con `connections:write` y cópialo como `SLACK_APP_TOKEN=` (`xapp-…`). *Event Subscriptions* → activar → Subscribe to bot events: `message.channels` (y `message.groups` si es privado). Reinstala la app si lo pide.
-  4. En el canal: `/invite @<tu app>`. El id del canal está en *Ver detalles del canal*, abajo (`C0…`): `"channel": {"type": "slack", "id": "C0…"}`.
+Sigue la skill `content-connect` (paso a paso, sin pedir solo el token). Vuelve aquí cuando el canal pase la prueba.
 
 ## 6. Programar
 
 `bash "$ENGINE/tools/schedule.sh" print` muestra las corridas (investigación, producción, vigía de respaldo y, con Slack o Telegram, el oyente en vivo). Con el sí de la persona, `schedule.sh install`. Explícale que el equipo tiene que estar prendido a esas horas y que `claude` debe tener la sesión iniciada. En local no hace falta programar nada.
 
-## 7. Cierre
+## 7. Revisión y cierre
+
+Corre `bash "$ENGINE/tools/doctor.sh"` (skill `content-doctor` si sale algún ❌).
+
 
 Muestra al dueño un resumen de una pantalla: nichos, pilares, calendario, dolores encontrados con su fuente, demos disponibles y lo que quedó `<pendiente>`. Siguiente paso: la skill `content-research`.

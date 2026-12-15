@@ -24,9 +24,13 @@ claude plugin install content-posts@tripii-plugins
 5. You approve with a time; at that time the watcher posts the video, cover and caption to the thread so you can publish.
 6. `/content-reel`: the video format, also usable on its own ("make me a reel about…").
 
+Anytime:
+- `/content-connect`: connect or switch the channel (local, Telegram, Slack) step by step, without redoing the brand setup.
+- `/content-doctor`: checks everything without posting (config, brand files, keys, channel, live listener, schedule, tools, voice, log errors, stuck pieces) and tells you how to fix each problem.
+
 ### Connect the channel
 
-Pick one in `config.json → channel.type`. `/content-setup` walks you through it; this is the same guide. When done, test it:
+Pick one in `config.json → channel.type`. `/content-connect` walks you through it one step at a time (and `/content-setup` calls it); this is the same guide. When done, test it:
 
 ```bash
 CONTENT_HOME=.content node <ENGINE>/channel/channel.mjs test
@@ -44,7 +48,7 @@ Telegram limits: bots upload files up to 50 MB and download up to 20 MB. If noth
 
 **Slack (15 minutes).**
 1. At **api.slack.com/apps** → *Create New App* → *From scratch* → your workspace.
-2. *OAuth & Permissions* → *Bot Token Scopes*: `chat:write`, `files:write`, `files:read`, `channels:history` (and `groups:history` for a private channel). *Install to Workspace* and copy the `xoxb-...` token into `.content/.env` as `SLACK_BOT_TOKEN=`.
+2. *OAuth & Permissions* → *Bot Token Scopes*: `chat:write`, `files:write`, `files:read`, `channels:history`, `channels:read` (and `groups:history`, `groups:read` for a private channel). *Install to Workspace* and copy the `xoxb-...` token into `.content/.env` as `SLACK_BOT_TOKEN=`.
 3. For instant reactions: *Socket Mode* → enable → create a token with `connections:write` and copy it as `SLACK_APP_TOKEN=xapp-...`. Then *Event Subscriptions* → enable → *Subscribe to bot events*: `message.channels` (and `message.groups` if private). Reinstall the app if Slack asks.
 4. In the channel type `/invite @your-app`. The channel id is at the bottom of *View channel details* (`C0...`): `"channel": {"type": "slack", "id": "C0..."}`.
 
@@ -126,6 +130,9 @@ Commands and replies are in Spanish because the skills are written in Spanish.
 /content-production                    # produces everything chosen or due today
 /content-production 2026-12-18-story   # produces only that piece (<date>-<piece>)
 /content-watch                         # reads the threads and acts (local channel: after you reply)
+/content-connect telegram              # connect or switch the channel
+/content-doctor                        # check everything and get fixes
+/content-doctor no me llegan las opciones del jueves   # diagnose a specific symptom
 /content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
 /content-reel un reel de 9 frases sobre reservas perdidas, solo música
 ```
@@ -221,9 +228,13 @@ claude plugin install content-posts@tripii-plugins
 5. Apruebas con la hora; a esa hora el vigía te sube al hilo el video, la portada y el caption para publicar.
 6. `/content-reel`: el formato de video, también suelto ("hazme un reel de…").
 
+Cuando quieras:
+- `/content-connect`: conecta o cambia el canal (local, Telegram, Slack) paso a paso, sin repetir la configuración de la marca.
+- `/content-doctor`: revisa todo sin publicar nada (configuración, archivos de la marca, llaves, canal, oyente en vivo, programación, herramientas, voz, errores en los logs, piezas trabadas) y te dice cómo arreglar cada problema.
+
 ### Conectar el canal
 
-Elige uno en `config.json → channel.type`. `/content-setup` te acompaña en cada paso; aquí está la misma guía. Al terminar, prueba con:
+Elige uno en `config.json → channel.type`. `/content-connect` te acompaña paso a paso (y `/content-setup` la usa); aquí está la misma guía. Al terminar, prueba con:
 
 ```bash
 CONTENT_HOME=.content node <ENGINE>/channel/channel.mjs test
@@ -241,7 +252,7 @@ Límites de Telegram: los bots suben archivos de hasta 50 MB y bajan hasta 20 MB
 
 **Slack (15 minutos).**
 1. En **api.slack.com/apps** → *Create New App* → *From scratch* → tu workspace.
-2. *OAuth & Permissions* → *Bot Token Scopes*: `chat:write`, `files:write`, `files:read`, `channels:history` (y `groups:history` si el canal es privado). *Install to Workspace* y copia el token `xoxb-...` a `.content/.env` como `SLACK_BOT_TOKEN=`.
+2. *OAuth & Permissions* → *Bot Token Scopes*: `chat:write`, `files:write`, `files:read`, `channels:history`, `channels:read` (y `groups:history`, `groups:read` si el canal es privado). *Install to Workspace* y copia el token `xoxb-...` a `.content/.env` como `SLACK_BOT_TOKEN=`.
 3. Para que el vigía reaccione al instante: *Socket Mode* → activar → crea un token con `connections:write` y cópialo como `SLACK_APP_TOKEN=xapp-...`. Luego *Event Subscriptions* → activar → *Subscribe to bot events*: `message.channels` (y `message.groups` si es privado). Reinstala la app si Slack lo pide.
 4. En el canal escribe `/invite @tu-app`. El id del canal está en *Ver detalles del canal*, al final (`C0...`): `"channel": {"type": "slack", "id": "C0..."}`.
 
@@ -323,6 +334,9 @@ Los comandos y las respuestas van en español porque las skills están en españ
 /content-production                    # produce todo lo escogido o lo que vence hoy
 /content-production 2026-12-18-story   # produce solo esa pieza (<fecha>-<pieza>)
 /content-watch                         # lee los hilos y actúa (canal local: después de responder)
+/content-connect telegram              # conecta o cambia el canal
+/content-doctor                        # revisa todo y dice cómo arreglarlo
+/content-doctor no me llegan las opciones del jueves   # diagnostica un síntoma
 /content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
 /content-reel un reel de 9 frases sobre reservas perdidas, solo música
 ```
@@ -418,9 +432,13 @@ claude plugin install content-posts@tripii-plugins
 5. Você aprova com um horário; nessa hora o vigia envia na thread o vídeo, a capa e a legenda para você publicar.
 6. `/content-reel`: o formato de vídeo, também avulso ("faça um reel sobre…").
 
+Quando quiser:
+- `/content-connect`: conecta ou troca o canal (local, Telegram, Slack) passo a passo, sem refazer a configuração da marca.
+- `/content-doctor`: revisa tudo sem publicar nada (config, arquivos da marca, chaves, canal, ouvinte ao vivo, agendamento, ferramentas, voz, erros nos logs, peças travadas) e diz como corrigir cada problema.
+
 ### Conectar o canal
 
-Escolha um em `config.json → channel.type`. O `/content-setup` acompanha você em cada passo; este é o mesmo guia. No final, teste:
+Escolha um em `config.json → channel.type`. O `/content-connect` acompanha você passo a passo (e o `/content-setup` usa ele); este é o mesmo guia. No final, teste:
 
 ```bash
 CONTENT_HOME=.content node <ENGINE>/channel/channel.mjs test
@@ -438,7 +456,7 @@ Limites do Telegram: bots enviam arquivos de até 50 MB e baixam até 20 MB. Se 
 
 **Slack (15 minutos).**
 1. Em **api.slack.com/apps** → *Create New App* → *From scratch* → seu workspace.
-2. *OAuth & Permissions* → *Bot Token Scopes*: `chat:write`, `files:write`, `files:read`, `channels:history` (e `groups:history` se o canal for privado). *Install to Workspace* e copie o token `xoxb-...` para `.content/.env` como `SLACK_BOT_TOKEN=`.
+2. *OAuth & Permissions* → *Bot Token Scopes*: `chat:write`, `files:write`, `files:read`, `channels:history`, `channels:read` (e `groups:history`, `groups:read` se o canal for privado). *Install to Workspace* e copie o token `xoxb-...` para `.content/.env` como `SLACK_BOT_TOKEN=`.
 3. Para reagir na hora: *Socket Mode* → ativar → crie um token com `connections:write` e copie como `SLACK_APP_TOKEN=xapp-...`. Depois *Event Subscriptions* → ativar → *Subscribe to bot events*: `message.channels` (e `message.groups` se for privado). Reinstale o app se o Slack pedir.
 4. No canal digite `/invite @seu-app`. O id do canal fica no fim de *Ver detalhes do canal* (`C0...`): `"channel": {"type": "slack", "id": "C0..."}`.
 
@@ -520,6 +538,9 @@ Os comandos e as respostas ficam em espanhol, porque as skills estão em espanho
 /content-production                    # produz tudo o que foi escolhido ou vence hoje
 /content-production 2026-12-18-story   # produz só essa peça (<data>-<peça>)
 /content-watch                         # lê as threads e age (canal local: depois de você responder)
+/content-connect telegram              # conecta ou troca o canal
+/content-doctor                        # revisa tudo e diz como corrigir
+/content-doctor no me llegan las opciones del jueves   # diagnostica um sintoma
 /content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
 /content-reel un reel de 9 frases sobre reservas perdidas, solo música
 ```
