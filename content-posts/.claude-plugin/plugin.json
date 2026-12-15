@@ -1,0 +1,7 @@
+{
+  "name": "content-posts",
+  "version": "0.1.0",
+  "description": "Máquina de posts para Instagram: investiga dolores reales con fuente, propone 3 opciones por pieza en Slack, produce carruseles, stories y reels en formato historia (voz opcional + música ya mezclada) y hace QA. La marca vive en .content/ de cada proyecto.",
+  "author": { "name": "Tripii" },
+  "keywords": ["instagram", "contenido", "reels", "carrusel", "marketing"]
+}

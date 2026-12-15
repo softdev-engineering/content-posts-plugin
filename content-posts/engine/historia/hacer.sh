@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Pipeline del formato historia (skill content-reel). Uso: hacer.sh <carpeta> <paso>
+#   voz      guion.json -> assets/voz (Valeria -8 %, pausas 650/250 ms, 3 tomas) y words.json (Whisper + anclaje a silencios)
+#   armar    generar.py + lint + snapshot (snaps/contact-sheet*.jpg) + check
+#   render   render.mp4 + música -> historia-<slug>.mp4 y la misma sin música en historia-<slug>-sin-musica.mp4
+#            (MUSICA=<mp3> para otra pista; SIN_VOZ=1 quita la voz; SIN_MUSICA=1 deja solo la voz)
+#   portada  portada.json -> portada-<slug>.jpg + historia-<slug>-portada.mp4
+set -euo pipefail
+D="$(cd "$1" && pwd)"; B="$(cd "$(dirname "$0")" && pwd)"
+source "$B/../tools/home.sh"
+python3 -c "import json,sys;c=json.load(open(sys.argv[1]));json.dump({k:c.get(k) for k in ['brand_name','brand_url','colors','serie','spoken_display','heard_as','language']},open(sys.argv[2],'w'),ensure_ascii=False)" "$CONTENT_HOME/config.json" "$D/brand.json"
+mkdir -p "$D/assets/logos"
+cp -n "$B/assets/jakarta.ttf" "$D/assets/" 2>/dev/null || true
+[ -f "$CONTENT_HOME/brand/font.ttf" ] && cp "$CONTENT_HOME/brand/font.ttf" "$D/assets/jakarta.ttf"
+for f in "$CONTENT_HOME"/brand/logo.*; do [ -f "$f" ] && cp "$f" "$D/assets/logos/brand.${f##*.}"; done
+cp -n "$B"/assets/logos/* "$D/assets/logos/" 2>/dev/null || true
+[ -f "$D/generar.py" ] || cp "$B/generar.py" "$D/"
+[ -f "$D/estilo.css" ] || cp "$B/estilo.css" "$D/"
+case "$2" in
+  voz)
+    mkdir -p "$D/assets/voz"
+    VOZ_SENTENCE_MS=${VOZ_SENTENCE_MS:-650} VOZ_COMMA_MS=${VOZ_COMMA_MS:-250} "$CONTENT_HOME/.venv/bin/python" "$ENGINE/tools/voz-natural.py" "$D/guion.json" "$D/assets/voz" ${VOZ:-$(python3 -c "import json;print(json.load(open('$CONTENT_HOME/config.json')).get('voice','valeria'))")} ${RATE:--8%} 3 | tail -1
+    cp "$D/assets/voz/narration.mp3" "$D/assets/voz/narracion.mp3"
+    python3 "$B/alinear.py" "$D" && python3 "$B/anclar.py" "$D" ;;
+  armar)
+    cd "$D"; python3 generar.py
+    npx hyperframes lint 2>&1 | grep -E "error|✗" | head -20
+    T=$(python3 -c "import json;V=json.load(open('assets/voz/voice.json'));print(','.join('%.2f,%.2f' % ((l['start']+l['end'])/2, l['end']-.15) for l in V['lines'])+',%.2f' % (V['duration_s']+2.5))")
+    npx hyperframes snapshot --at "$T" --no-end -o snaps 2>&1 | grep contact-sheet
+    npx hyperframes check --samples 16 --safe-zone=off --no-craft --json 2>/dev/null | python3 -c "import json,sys;d=json.load(sys.stdin);f=d.get('findings',d.get('issues',[]));print('check:',len(f),'hallazgos');[print(' ',x.get('rule',x.get('type')),x.get('selector',''),x.get('time',''),str(x.get('message',''))[:100]) for x in f[:20]]" ;;
+  render)
+    cd "$D"; slug=$(python3 -c "import json;print(json.load(open('meta.json'))['slug'])")
+    npx hyperframes render -w 4 -o render.mp4 2>&1 | tail -1
+    M="${MUSICA:-}"; [ -n "$M" ] || [ "${SIN_MUSICA:-0}" = 1 ] || { echo "falta MUSICA=<mp3> (o SIN_MUSICA=1)" >&2; exit 2; }
+    if [ "${SIN_VOZ:-0}" = 1 ]; then ffmpeg -v error -y -i render.mp4 -f lavfi -i anullsrc=r=48000:cl=stereo -map 0:v -map 1:a -c:v copy -shortest render-sin-voz.mp4; mv render-sin-voz.mp4 render.mp4; fi
+    if [ "${SIN_MUSICA:-0}" = 1 ]; then ffmpeg -v error -y -i render.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:v copy -c:a aac -b:a 192k "historia-$slug.mp4"
+    else "$ENGINE/tools/montar-video.sh" "historia-$slug.mp4" "$M" render.mp4
+         ffmpeg -v error -y -i render.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:v copy -c:a aac -b:a 192k "historia-$slug-sin-musica.mp4"; fi ;;
+  portada)
+    python3 "$B/portada.py" "$D" && "$B/con-portada.sh" "$D" ;;
+esac

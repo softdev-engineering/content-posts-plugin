@@ -1,0 +1,27 @@
+{
+  "brand_name": "mimarca",
+  "brand_url": "mimarca.co",
+  "instagram_handle": "@mimarca",
+  "language": "es",
+  "timezone": "America/Bogota",
+  "serie": "trucos para tu negocio",
+  "voice": "valeria",
+  "colors": { "pink": "#ff2369", "ink": "#0f1020", "ink2": "#1b1c33", "ink3": "#2a2b48", "mute": "#8b8ca3" },
+  "spoken_display": { "mimarca punto co": "mimarca.co" },
+  "heard_as": { "mi marca": "mimarca" },
+  "niches": {
+    "nicho-1": "\\bpalabra del nicho 1\\b|\\bsinónimo\\b",
+    "nicho-2": "\\bpalabra del nicho 2\\b"
+  },
+  "vague_audience_regex": "\\bnegocios?\\b(?!\\s+de\\s+)",
+  "slack": { "channel": "C0XXXXXXX" },
+  "calendar": {
+    "mon": ["carrusel", "story"],
+    "tue": ["story"],
+    "wed": ["reel", "story"],
+    "thu": ["carrusel", "story"],
+    "fri": ["reel-demo", "story"]
+  },
+  "research_days": { "mon": ["tue", "wed"], "wed": ["thu"], "thu": ["fri"], "fri": ["mon"] },
+  "publish": { "default_time": "18:00", "auto_choice_hour": "04:00", "auto_publish_hour": "11:00" }
+}

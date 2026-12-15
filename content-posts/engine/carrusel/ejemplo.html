@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Carrusel: 3 errores que te cuestan cupos</title>
+<style>
+  @font-face { font-family: "PJS"; src: url("assets/Plus_Jakarta_Sans-VariableFont_wght.ttf") format("truetype"); font-weight: 200 800; }
+  :root {
+    --pink: #FF2369; --pink-strong: #f6004e; --pink-deep: #cb0041;
+    --pink-50: #ffe9f0; --pink-100: #ffcfde;
+    --ink: #0f1020; --navy: #1a1a2e;
+    --white: #ffffff; --bg: #f7f8fa; --line: #e6e8ee; --gray: #6b7280; --gray-2: #b0b4bf;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #222; font-family: "PJS", sans-serif; }
+  .slide { width: 1080px; height: 1350px; position: relative; overflow: hidden; display: none; padding: 96px 88px; }
+  body.all .slide { display: block; margin: 20px auto; }
+  .slide.on { display: block; }
+
+  .dark { background: var(--ink); color: var(--white); }
+  .light { background: var(--bg); color: var(--ink); }
+  .pink { background: var(--pink); color: var(--white); }
+  .hatch::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, transparent 0 22px, rgba(255,255,255,.035) 22px 44px); pointer-events: none; }
+  .light.hatch::before { background: repeating-linear-gradient(45deg, transparent 0 22px, rgba(255,35,105,.04) 22px 44px); }
+
+  .top { position: absolute; top: 56px; left: 88px; right: 88px; display: flex; justify-content: space-between; align-items: center; font-size: 26px; font-weight: 700; letter-spacing: .5px; }
+  .handle { opacity: .75; }
+  .count { padding: 8px 18px; border-radius: 999px; border: 2px solid currentColor; opacity: .7; font-size: 22px; }
+
+  .h1 { font-weight: 800; font-size: 132px; line-height: .98; letter-spacing: -4px; }
+  .h2 { font-weight: 800; font-size: 84px; line-height: 1.04; letter-spacing: -2px; }
+  .body { font-weight: 500; font-size: 36px; line-height: 1.4; }
+  .em { color: var(--pink); }
+  .dark .muted, .muted { color: var(--gray-2); }
+  .light .muted { color: var(--gray); }
+
+  .prog { position: absolute; bottom: 64px; left: 88px; right: 88px; display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 28px; color: var(--gray); }
+  .prog .d { display: flex; gap: 12px; } .prog .d i { width: 56px; height: 10px; border-radius: 99px; background: var(--line); } .prog .d i.on { background: var(--pink); }
+  .swipe { position: absolute; bottom: 72px; right: 88px; display: flex; align-items: center; gap: 14px; font-weight: 800; font-size: 32px; color: var(--pink); }
+  .swipe span { display: inline-flex; width: 64px; height: 64px; border-radius: 50%; background: var(--pink); color: var(--white); align-items: center; justify-content: center; font-size: 34px; }
+
+  .num { font-weight: 800; font-size: 380px; line-height: .8; letter-spacing: -12px; color: var(--pink); }
+  .tag { display: inline-block; padding: 10px 22px; border-radius: 999px; font-weight: 800; font-size: 24px; letter-spacing: 1px; }
+  .tag.no { background: #eceef2; color: var(--gray); }
+  .tag.yes { background: var(--pink); color: var(--white); }
+
+  .pair { display: grid; gap: 24px; margin-top: 48px; }
+  .card { border-radius: 36px; padding: 40px 44px; display: flex; gap: 26px; align-items: flex-start; }
+  .card .ic { flex: 0 0 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 800; }
+  .card.no { background: var(--white); border: 2px solid var(--line); }
+  .card.no .ic { background: #eceef2; color: var(--gray); }
+  .card.no .t { color: var(--gray); text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: var(--gray-2); }
+  .card.yes { background: var(--white); border: 3px solid var(--pink); box-shadow: 0 18px 40px rgba(255,35,105,.16); }
+  .card.yes .ic { background: var(--pink); color: var(--white); }
+  .card .t { font-weight: 800; font-size: 52px; line-height: 1.12; letter-spacing: -1px; }
+  .card .s { font-weight: 500; font-size: 32px; line-height: 1.4; color: var(--gray); margin-top: 8px; }
+
+  .why { margin-top: 32px; padding: 34px 44px; border-radius: 32px; background: var(--pink-50); font-weight: 600; font-size: 36px; line-height: 1.4; color: var(--ink); }
+  .why b { color: var(--pink-deep); font-weight: 800; }
+
+  .check { display: grid; gap: 24px; margin-top: 56px; }
+  .check .row { display: flex; gap: 28px; align-items: center; background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.12); border-radius: 32px; padding: 44px 40px; }
+  .check .box { flex: 0 0 64px; height: 64px; border-radius: 16px; border: 4px solid var(--pink); }
+  .check .row .t { font-weight: 800; font-size: 48px; letter-spacing: -1px; }
+  .check .row .s { font-weight: 500; font-size: 30px; color: var(--gray-2); margin-top: 4px; }
+
+  .phone { position: absolute; right: -90px; bottom: -150px; width: 520px; height: 880px; border-radius: 64px; background: var(--ink); padding: 18px; box-shadow: 0 40px 80px rgba(15,16,32,.35); transform: rotate(-6deg); }
+  .phone .scr { width: 100%; height: 100%; border-radius: 48px; overflow: hidden; background: var(--white); }
+  .phone img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 33%; }
+  .feat { display: grid; gap: 30px; margin-top: 56px; width: 470px; }
+  .feat .f { display: flex; gap: 20px; align-items: center; font-weight: 800; font-size: 38px; letter-spacing: -1px; line-height: 1.1; }
+  .feat .f i { font-style: normal; flex: 0 0 56px; height: 56px; border-radius: 50%; background: var(--white); color: var(--pink); display: flex; align-items: center; justify-content: center; font-size: 30px; }
+
+  .cta-box { margin-top: 64px; display: inline-flex; align-items: center; gap: 24px; background: var(--pink); color: var(--white); border-radius: 999px; padding: 30px 48px; font-weight: 800; font-size: 44px; letter-spacing: -1px; }
+  .bm { width: 40px; height: 52px; background: var(--white); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); }
+</style>
+</head>
+<body>
+
+<!-- 1 · HOOK -->
+<section class="slide dark hatch" id="s1">
+  <div class="top"><span class="handle">@tucuenta</span><span class="count">1/7</span></div>
+  <div style="margin-top: 250px">
+    <div class="tag yes" style="margin-bottom: 44px">PARA DUEÑOS DE AGENCIA</div>
+    <div class="h1">3 errores<br>que te están<br>costando <span class="em">cupos</span></div>
+    <p class="body muted" style="margin-top: 48px; max-width: 760px">¿Cuántos estás cometiendo sin darte cuenta?</p>
+  </div>
+  <div class="swipe">Desliza <span>→</span></div>
+</section>
+
+<!-- 2 · ERROR 1 -->
+<section class="slide light hatch" id="s2">
+  <div class="top"><span class="handle">@tucuenta</span><span class="count">2/7</span></div>
+  <div style="margin-top: 90px; display: flex; align-items: flex-end; gap: 36px">
+    <div class="num">1</div>
+    <div class="h2" style="padding-bottom: 18px">El precio<br>"por interno"</div>
+  </div>
+  <div class="pair">
+    <div class="card no"><div class="ic">✕</div><div><div class="t">"¿Precio? Escríbenos al DM"</div><div class="s">Lo que haces hoy</div></div></div>
+    <div class="card yes"><div class="ic">✓</div><div><div class="t">Precio visible en tu catálogo</div><div class="s">Lo que te llena cupos</div></div></div>
+  </div>
+  <div class="why"><b>Por qué:</b> el viajero compara varias opciones a la vez. Si no ve el precio, no pregunta: sigue de largo.</div>
+  <div class="prog"><span>Error 1 de 3</span><span class="d"><i class="on"></i><i></i><i></i></span></div>
+</section>
+
+<!-- 3 · ERROR 2 -->
+<section class="slide light hatch" id="s3">
+  <div class="top"><span class="handle">@tucuenta</span><span class="count">3/7</span></div>
+  <div style="margin-top: 90px; display: flex; align-items: flex-end; gap: 36px">
+    <div class="num">2</div>
+    <div class="h2" style="padding-bottom: 18px">Apartar<br>sin anticipo</div>
+  </div>
+  <div class="pair">
+    <div class="card no"><div class="ic">✕</div><div><div class="t">"Listo, te lo aparto"</div><div class="s">Y el día del tour, nadie llega</div></div></div>
+    <div class="card yes"><div class="ic">✓</div><div><div class="t">Abono en línea al reservar</div><div class="s">El cupo queda pagado, no prometido</div></div></div>
+  </div>
+  <div class="why"><b>Por qué:</b> un "sí" sin pago no es una reserva. Es un cupo bloqueado que le pudiste vender a otro.</div>
+  <div class="prog"><span>Error 2 de 3</span><span class="d"><i class="on"></i><i class="on"></i><i></i></span></div>
+</section>
+
+<!-- 4 · ERROR 3 -->
+<section class="slide light hatch" id="s4">
+  <div class="top"><span class="handle">@tucuenta</span><span class="count">4/7</span></div>
+  <div style="margin-top: 90px; display: flex; align-items: flex-end; gap: 36px">
+    <div class="num">3</div>
+    <div class="h2" style="padding-bottom: 18px">El catálogo<br>en PDF</div>
+  </div>
+  <div class="pair">
+    <div class="card no"><div class="ic">✕</div><div><div class="t">PDF por WhatsApp</div><div class="s">Fechas viejas y no deja reservar</div></div></div>
+    <div class="card yes"><div class="ic">✓</div><div><div class="t">Catálogo web con fechas y cupos reales</div><div class="s">El cliente reserva solo, a cualquier hora</div></div></div>
+  </div>
+  <div class="why"><b>Por qué:</b> el PDF informa, pero no cierra la venta. Cada paso extra es un cliente que se enfría.</div>
+  <div class="prog"><span>Error 3 de 3</span><span class="d"><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+</section>
+
+<!-- 5 · CHECKLIST -->
+<section class="slide dark hatch" id="s5">
+  <div class="top"><span class="handle">@tucuenta</span><span class="count">5/7</span></div>
+  <div style="margin-top: 120px">
+    <div class="h2" style="font-size: 96px">Revisa tu<br>agencia <span class="em">hoy</span></div>
+    <p class="body muted" style="margin-top: 20px">¿Cuántas casillas marcas?</p>
+    <div class="check">
+      <div class="row"><div class="box"></div><div><div class="t">Mis precios están a la vista</div><div class="s">Sin "escríbenos para más info"</div></div></div>
+      <div class="row"><div class="box"></div><div><div class="t">Cobro un abono al reservar</div><div class="s">Nadie aparta gratis</div></div></div>
+      <div class="row"><div class="box"></div><div><div class="t">Se puede reservar sin mí</div><div class="s">Fechas y cupos reales, 24/7</div></div></div>
+    </div>
+  </div>
+  <div class="swipe">¿Te faltó alguna? <span>→</span></div>
+</section>
+
+<!-- 6 · TRIPII -->
+<section class="slide pink hatch" id="s6">
+  <div class="top"><span class="handle">@tucuenta</span><span class="count">6/7</span></div>
+  <div style="margin-top: 150px; position: relative; z-index: 2">
+    <div class="h2" style="font-size: 92px; letter-spacing: -3px">Tripii te da<br>las tres</div>
+    <div class="feat">
+      <div class="f"><i>✓</i>Tu sitio con precios visibles</div>
+      <div class="f"><i>✓</i>Abono en línea a tu cuenta de MercadoPago</div>
+      <div class="f"><i>✓</i>Reservas 24/7 sin contestar el chat</div>
+    </div>
+  </div>
+  <div class="phone"><div class="scr"><img src="assets/agency-home.png" alt=""></div></div>
+</section>
+
+<!-- 7 · CTA -->
+<section class="slide dark hatch" id="s7">
+  <div class="top"><span class="handle">@tucuenta</span><span class="count">7/7</span></div>
+  <div style="margin-top: 300px">
+    <div class="h1" style="font-size: 116px">Guárdalo y<br>úsalo como<br><span class="em">checklist</span></div>
+    <p class="body muted" style="margin-top: 40px; max-width: 800px">Mándaselo a tu socio o a quien te maneja las redes.</p>
+    <div class="cta-box"><div class="bm"></div>Guarda este post</div>
+  </div>
+</section>
+
+<script>
+  const q = new URLSearchParams(location.search).get('s');
+  if (q === 'all' || !q) document.body.classList.add('all');
+  else document.getElementById('s' + q).classList.add('on');
+</script>
+</body>
+</html>

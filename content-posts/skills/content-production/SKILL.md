@@ -1,0 +1,59 @@
+---
+name: content-production
+description: Producción de la máquina de posts (plugin content-posts). Lee en el hilo de Slack la opción escogida y sus correcciones (o produce la opción 1 si nadie escogió el día de publicación), produce la pieza (carrusel PNG, story, reel o reel-demo) con demos reales y brand.md, hace QA, la sube al mismo hilo con 3 opciones de música y pide aprobación. Todo video sale COMPLETO en formato historia (skill content-reel): voz y música ya mezcladas por defecto, voz opcional. Úsala en su corrida programada, cuando el equipo escoja una opción, o cuando pidan "produce el post de hoy".
+---
+
+# Producción de contenido
+
+`ENGINE` = dos carpetas arriba de esta skill. `HOME` = `$CONTENT_HOME` o `.content/`. Idioma y tratamiento de `brand.md`. Slack siempre con `CONTENT_HOME=HOME node ENGINE/tools/slack.mjs` (ver `content-research`), nunca con un conector que escriba como una persona.
+
+**Lee completos:** `HOME/strategy.md`, `HOME/brand.md`, `HOME/LEARNINGS.md`, `HOME/demos.md`, `HOME/music-style.md`. Para videos, además la skill `content-reel` completa.
+
+## Paso 1. Qué producir
+
+- Con argumento (`<prod_date>-<pieza>`): solo ese estado.
+- Sin argumento: los estados en `producing` (sin importar la fecha) y luego los `chosen` / `awaiting_choice` con `prod_date` ≤ hoy, el de hoy primero.
+- Por estado:
+  1. Lee el hilo desde `last_seen_ts`, ignora `machine: true`. Elección = número + correcciones; si se contradicen, gana el mensaje más reciente de quien decide (strategy.md).
+  2. **Sin elección y `prod_date` = hoy:** produce la opción 1 tal cual. Guarda `choice: 1`, `auto_choice: true`, `final`, `status: "chosen"` y avisa en el hilo: "Nadie escogió: produzco la opción 1. Si prefieren otra, díganlo aquí antes de las <auto_publish_hour>." **Fecha pasada:** `status: "expired"` y avísalo una vez.
+  3. Aplica las correcciones y vuelve a pasar brand.md y el nicho. Si una corrección rompe una regla dura (inventar un testimonio), no la apliques y dilo.
+- Salida: `HOME/out/<prod_date>/<pieza>-<slug>/`. Pon `status: "producing"` y `producing_since` mientras trabajas.
+
+## Paso 2. Producir
+
+### Carrusel (1080x1350, PNG)
+- Parte de `ENGINE/carrusel/ejemplo.html` (estructura de slides); cambia tipografía, paleta y logo por los de `brand.md` / `HOME/brand/`.
+- Imágenes REALES de `demos.md` (fotogramas con `ffmpeg -ss <t> -frames:v 1` o capturas). Nada de stock.
+- Exporta cada slide con Chrome headless. Escribe `caption.md` (caption + 3 a 5 hashtags + CTA).
+
+### Reel y reel-demo
+Exactamente la skill `content-reel`: carpeta `HOME/videos/<prod_date>-<slug>/`, `guion.json` = el estado, voz → armar → render (con `MUSICA=` = la opción 1 ⭐, escogida ANTES) → portada. La demo real va dentro de un celular en las frases 7 y 8. Si `final.script` no tiene la forma de 9 frases, reescríbelo sin cambiar dolor, nicho ni promesa, y dilo en el hilo.
+- **Voz opcional, por defecto va.** Sin voz solo si el estado trae `voice: "none"` o el hilo lo pide (`SIN_VOZ=1`). Sin llaves de voz en `HOME/.env`: sin voz y dilo.
+- Entrega: `reel.mp4` (= `historia-<slug>-portada.mp4`), `reel-sin-musica.mp4`, `portada.jpg`, `caption.md`. En `delivered`: `"music_baked": 1`.
+
+### Story (1080x1920)
+- 1 a 3 pantallas; al menos una en movimiento. Estática: HTML → PNG. Con movimiento: formato historia corto (2 o 3 frases, máximo 15 s), completo con voz y música 1: `pantalla-<n>.mp4` + `pantalla-<n>-sin-musica.mp4`.
+- Zona libre arriba (y<220) y abajo (y>1650). Sin stickers: la pregunta va escrita y "Respóndenos por DM".
+- Cierre de story: nunca "guarda" ni "comenta": "Respóndeme PALABRA y te muestro …" con `cierre-story.*`. Corta (2 o 3 frases) salvo que pidan la larga.
+
+### Música (toda pieza)
+- 3 opciones instrumentales que cumplan `music-style.md`, con licencia comercial sin atribución (Mixkit: `curl -sL -A "Mozilla/5.0" https://mixkit.co/free-stock-music/mood/<relaxing|happy|...>/` → `https://assets.mixkit.co/music/<id>/<id>.mp3`). La recomendada ⭐ es siempre la 1 (es la que sale si nadie elige). No repitas pistas de las últimas 2 semanas.
+- Bájalas a `HOME/inbox/<prod_date>/musica/<n>.mp3` y corta un fragmento para oír: `ENGINE/tools/music.sh preview <mp3> <dir>/musica-<n>.mp3 <inicio_s> 25`.
+- Estado: `music_options: [{n, title, artist, mood, url, file, start_s, preview, recommended}]`.
+
+## Paso 3. QA (obligatorio)
+
+- **Formato historia** (todo video): en `animacion.js`, ningún `fromTo` que entra desde `opacity: 0` lleva `immediateRender: false`; `heroIn` en `S[i] - .1`, `heroOut(i)` de .25 en `S[i+1] - .4`. En `voice.json`, ninguna frase con menos de 0.18 o más de 0.75 s por palabra (si pasa, corre otra vez `alinear.py` + `anclar.py` sobre el mismo audio). Un fotograma en cada `S[i] + 0.1` del mp4 final: sin escenas encimadas ni rótulos cortados. Renders de uno en uno.
+- **Video completo:** mira 8 a 12 fotogramas y la transcripción: el texto coincide con el guion, subtítulos legibles y fuera de la UI de IG, la marca bien escrita, la demo correcta y nítida.
+- **Imágenes:** mira cada PNG con los mismos chequeos.
+- **Caption:** `CONTENT_HOME=HOME python3 ENGINE/tools/caption-lint.py <dir>/caption.md --nicho <id>` (+ `--venta` si es la de venta). `CORREGIR` se arregla siempre; `REVISAR` es criterio.
+- **Nicho:** nombrado en el hook o la primera pantalla y en el caption.
+- Máximo 2 vueltas de corrección; si sigue fallando, entrega y lista los problemas abiertos.
+
+## Paso 4. Entregar
+
+1. Sube al hilo cada archivo en orden (`upload --comment "Slide 1 de 7" | "Reel" | "Pantalla 1 de 2"`) y los 3 audios de música (`"Música <n>: <título> · <artista> · <clima>[ ⭐]"`).
+2. Un mensaje con: orden de las pantallas, CTA, caption, las 3 músicas, resultado del QA y la ruta local.
+3. Un mensaje propio de aprobación: "¿La programo? Respondan 'aprobado' y, si quieren, la hora y la música ('aprobado, 6 pm, música 2'). Sin hora sale a las <default_time>; sin música, la 1. Si nadie aprueba, a las <auto_publish_hour> del <prod_date> se publica tal como está, con la música 1."
+4. Estado: `delivered: [{piece, dir, music_baked}]`, `status: "awaiting_approval"`, `last_seen_ts`.
+5. Lo que aprendiste de las correcciones del equipo y valga para siempre: una línea con fecha en `HOME/LEARNINGS.md`.

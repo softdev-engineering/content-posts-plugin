@@ -1,0 +1,2 @@
+Estados: $CONTENT_HOME/state/<prod_date>-<pieza>.json (una pieza = un hilo de Slack = un estado).
+status: awaiting_choice → chosen → (producing) → awaiting_approval → approved → published | expired
