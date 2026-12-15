@@ -48,6 +48,64 @@ Telegram limits: bots upload files up to 50 MB and download up to 20 MB. If noth
 3. For instant reactions: *Socket Mode* → enable → create a token with `connections:write` and copy it as `SLACK_APP_TOKEN=xapp-...`. Then *Event Subscriptions* → enable → *Subscribe to bot events*: `message.channels` (and `message.groups` if private). Reinstall the app if Slack asks.
 4. In the channel type `/invite @your-app`. The channel id is at the bottom of *View channel details* (`C0...`): `"channel": {"type": "slack", "id": "C0..."}`.
 
+### Using each channel
+
+The flow is the same in all three: one message per piece with 3 options, you reply in that thread, the piece arrives for approval and, at the set time, everything you need to publish. What changes is where it happens and what wakes the watcher.
+
+| | Local | Telegram | Slack |
+|---|---|---|---|
+| Where options arrive | in the Claude Code chat where you ran `/content-research` (and in `.content/state/local-channel/`) | one bot message per piece, in your chat with the bot or in the group | one bot message per piece in the channel; each piece is a thread |
+| How you choose or correct | write in the same chat: "la 2 del carrusel, cambia el gancho" | **reply** (swipe or "Reply") to that piece's message | reply **inside that piece's thread** |
+| Videos and covers | file path in the chat (open it from there) | arrive as video and photo in the chat | arrive as files in the thread |
+| Your own voice ("la grabo yo") | give the audio file path in the chat | voice note replying to the piece's message | voice note or audio file in the thread |
+| Who reacts | Claude, in the same chat, as soon as you reply | the live listener, about 20 s later; if it is off, the next scheduled run | same as Telegram (Socket Mode); without `SLACK_APP_TOKEN`, the scheduled run |
+| Scheduling | not needed: run the commands whenever you want | `schedule.sh install` | `schedule.sh install` |
+| Best for | trying the plugin, or someone who works from Claude Code | a solo owner or small team, from the phone | teams already working in Slack |
+
+**Local, a morning example**
+
+```text
+You:    /content-research
+Claude: Carrusel del jue 18: 3 opciones
+        1. [paseadores] ¿Tu agenda no da más? · demasiados paseos
+        2. [paseadores] ¿Te deben paseos? · clientes que no pagan
+        3. [guarderías] ¿Caminas de más? · rutas largas
+You:    la 2, cambia el gancho por "¿Cuántos paseos te deben?"
+Claude: Anotado: opción 2 con el gancho nuevo.
+You:    /content-production
+Claude: Carrusel listo para aprobar: .content/out/2026-12-18/carrusel/ (5 imágenes + caption)
+You:    aprobado, 6 pm
+Claude: Aprobado. A las 6 pm te aviso para publicarlo.
+```
+
+In local, the watcher runs when you reply: Claude records your reply in the thread (`channel.mjs reply`) and acts. At publish time, run `/content-watch` (or keep the session open and ask for it).
+
+**Telegram example**
+
+```text
+Bot:  Story del mar 16: 3 opciones … Responde a este mensaje con el número.
+  ↳ You (replying): 2, sin voz
+Bot:  Anotado: opción 2, sale solo con música y subtítulos.
+Bot:  [video] Story lista para aprobar. Música: 1 ⭐ piano, 2 guitarra, 3 lo-fi
+  ↳ You (replying): aprobado, música 2, 7 pm
+Bot:  Aprobado. A las 7 pm te mando todo para publicar.
+Bot:  [video + cover] Hora de publicar: súbela con este caption … Responde *publicada* cuando quede.
+  ↳ You (replying): publicada
+```
+
+If you write without replying to a message, the bot takes it as a new thread and does not know which piece you mean.
+
+**Slack example**
+
+```text
+#content
+  bot: Reel del mié 17: 3 opciones … Responde en este hilo con el número y tus correcciones.
+    └ thread · you: la 1, pero el personaje es una paseadora
+    └ thread · bot: Anotado: opción 1. Libreto: … [voz.mp3] *sin voz*, *otra voz* o *la grabo yo*
+    └ thread · you: la grabo yo  [voice note]
+    └ thread · bot: Recibí tu audio. Armo el video con tu voz.
+```
+
 ### Schedule the runs
 
 ```bash
@@ -187,6 +245,64 @@ Límites de Telegram: los bots suben archivos de hasta 50 MB y bajan hasta 20 MB
 3. Para que el vigía reaccione al instante: *Socket Mode* → activar → crea un token con `connections:write` y cópialo como `SLACK_APP_TOKEN=xapp-...`. Luego *Event Subscriptions* → activar → *Subscribe to bot events*: `message.channels` (y `message.groups` si es privado). Reinstala la app si Slack lo pide.
 4. En el canal escribe `/invite @tu-app`. El id del canal está en *Ver detalles del canal*, al final (`C0...`): `"channel": {"type": "slack", "id": "C0..."}`.
 
+### Usar cada canal
+
+El flujo es el mismo en los tres: llega un mensaje por pieza con 3 opciones, respondes en ese hilo, llega la pieza para aprobar y, a la hora, lo necesario para publicar. Lo que cambia es dónde ocurre y qué despierta al vigía.
+
+| | Local | Telegram | Slack |
+|---|---|---|---|
+| Dónde llegan las opciones | en el chat de Claude Code donde corriste `/content-research` (y en `.content/state/local-channel/`) | un mensaje del bot por pieza, en tu chat con el bot o en el grupo | un mensaje del bot por pieza en el canal; cada pieza es un hilo |
+| Cómo escoges o corriges | escribes en el mismo chat: "la 2 del carrusel, cambia el gancho" | **respondes** (deslizar o "Responder") al mensaje de esa pieza | respondes **dentro del hilo** de esa pieza |
+| Videos y portadas | ruta del archivo en el chat (ábrelo desde ahí) | llegan como video y foto en el chat | llegan como archivos en el hilo |
+| Tu voz ("la grabo yo") | pasa la ruta del audio en el chat | nota de voz respondiendo al mensaje de la pieza | nota de voz o archivo de audio en el hilo |
+| Quién reacciona | Claude, en el mismo chat, apenas respondes | el oyente en vivo, unos 20 s después; si está apagado, la siguiente corrida programada | igual que Telegram (Socket Mode); sin `SLACK_APP_TOKEN`, la corrida programada |
+| Programación | no hace falta: corres los comandos cuando quieras | `schedule.sh install` | `schedule.sh install` |
+| Ideal para | probar el plugin o una persona que trabaja desde Claude Code | dueño solo o equipo pequeño, desde el celular | equipos que ya trabajan en Slack |
+
+**Local, ejemplo de una mañana**
+
+```text
+Tú:     /content-research
+Claude: Carrusel del jue 18: 3 opciones
+        1. [paseadores] ¿Tu agenda no da más? · demasiados paseos
+        2. [paseadores] ¿Te deben paseos? · clientes que no pagan
+        3. [guarderías] ¿Caminas de más? · rutas largas
+Tú:     la 2, cambia el gancho por "¿Cuántos paseos te deben?"
+Claude: Anotado: opción 2 con el gancho nuevo.
+Tú:     /content-production
+Claude: Carrusel listo para aprobar: .content/out/2026-12-18/carrusel/ (5 imágenes + caption)
+Tú:     aprobado, 6 pm
+Claude: Aprobado. A las 6 pm te aviso para publicarlo.
+```
+
+En local, el vigía corre cuando respondes: Claude registra tu respuesta en el hilo (`channel.mjs reply`) y actúa. A la hora de publicar, corre `/content-watch` (o deja la sesión abierta y pídeselo).
+
+**Telegram, ejemplo**
+
+```text
+Bot:  Story del mar 16: 3 opciones … Responde a este mensaje con el número.
+  ↳ Tú (respondiendo): 2, sin voz
+Bot:  Anotado: opción 2, sale solo con música y subtítulos.
+Bot:  [video] Story lista para aprobar. Música: 1 ⭐ piano, 2 guitarra, 3 lo-fi
+  ↳ Tú (respondiendo): aprobado, música 2, 7 pm
+Bot:  Aprobado. A las 7 pm te mando todo para publicar.
+Bot:  [video + portada] Hora de publicar: súbela con este caption … Responde *publicada* cuando quede.
+  ↳ Tú (respondiendo): publicada
+```
+
+Si escribes sin responder a un mensaje, el bot lo toma como un hilo nuevo y no sabe de qué pieza hablas.
+
+**Slack, ejemplo**
+
+```text
+#contenido
+  bot: Reel del mié 17: 3 opciones … Responde en este hilo con el número y tus correcciones.
+    └ hilo · tú: la 1, pero el personaje es una paseadora
+    └ hilo · bot: Anotado: opción 1. Libreto: … [voz.mp3] *sin voz*, *otra voz* o *la grabo yo*
+    └ hilo · tú: la grabo yo  [nota de voz]
+    └ hilo · bot: Recibí tu audio. Armo el video con tu voz.
+```
+
 ### Programar las corridas
 
 ```bash
@@ -325,6 +441,64 @@ Limites do Telegram: bots enviam arquivos de até 50 MB e baixam até 20 MB. Se 
 2. *OAuth & Permissions* → *Bot Token Scopes*: `chat:write`, `files:write`, `files:read`, `channels:history` (e `groups:history` se o canal for privado). *Install to Workspace* e copie o token `xoxb-...` para `.content/.env` como `SLACK_BOT_TOKEN=`.
 3. Para reagir na hora: *Socket Mode* → ativar → crie um token com `connections:write` e copie como `SLACK_APP_TOKEN=xapp-...`. Depois *Event Subscriptions* → ativar → *Subscribe to bot events*: `message.channels` (e `message.groups` se for privado). Reinstale o app se o Slack pedir.
 4. No canal digite `/invite @seu-app`. O id do canal fica no fim de *Ver detalhes do canal* (`C0...`): `"channel": {"type": "slack", "id": "C0..."}`.
+
+### Usar cada canal
+
+O fluxo é o mesmo nos três: chega uma mensagem por peça com 3 opções, você responde nessa thread, chega a peça para aprovar e, na hora marcada, tudo o que precisa para publicar. O que muda é onde isso acontece e o que acorda o vigia.
+
+| | Local | Telegram | Slack |
+|---|---|---|---|
+| Onde chegam as opções | no chat do Claude Code onde você rodou `/content-research` (e em `.content/state/local-channel/`) | uma mensagem do bot por peça, no seu chat com o bot ou no grupo | uma mensagem do bot por peça no canal; cada peça é uma thread |
+| Como escolher ou corrigir | escreva no mesmo chat: "la 2 del carrusel, cambia el gancho" | **responda** (deslizar ou "Responder") à mensagem dessa peça | responda **dentro da thread** dessa peça |
+| Vídeos e capas | caminho do arquivo no chat (abra por ali) | chegam como vídeo e foto no chat | chegam como arquivos na thread |
+| A sua voz ("la grabo yo") | informe o caminho do áudio no chat | áudio respondendo à mensagem da peça | áudio ou arquivo de áudio na thread |
+| Quem reage | o Claude, no mesmo chat, assim que você responde | o ouvinte ao vivo, uns 20 s depois; se estiver desligado, a próxima execução agendada | igual ao Telegram (Socket Mode); sem `SLACK_APP_TOKEN`, a execução agendada |
+| Agendamento | não precisa: rode os comandos quando quiser | `schedule.sh install` | `schedule.sh install` |
+| Ideal para | testar o plugin ou quem trabalha no Claude Code | dono sozinho ou equipe pequena, pelo celular | equipes que já trabalham no Slack |
+
+**Local, exemplo de uma manhã**
+
+```text
+Você:   /content-research
+Claude: Carrusel del jue 18: 3 opciones
+        1. [paseadores] ¿Tu agenda no da más? · demasiados paseos
+        2. [paseadores] ¿Te deben paseos? · clientes que no pagan
+        3. [guarderías] ¿Caminas de más? · rutas largas
+Você:   la 2, cambia el gancho por "¿Cuántos paseos te deben?"
+Claude: Anotado: opción 2 con el gancho nuevo.
+Você:   /content-production
+Claude: Carrusel listo para aprobar: .content/out/2026-12-18/carrusel/ (5 imágenes + caption)
+Você:   aprobado, 6 pm
+Claude: Aprobado. A las 6 pm te aviso para publicarlo.
+```
+
+No local, o vigia roda quando você responde: o Claude registra a sua resposta na thread (`channel.mjs reply`) e age. Na hora de publicar, rode `/content-watch` (ou deixe a sessão aberta e peça).
+
+**Exemplo no Telegram**
+
+```text
+Bot:  Story del mar 16: 3 opciones … Responde a este mensaje con el número.
+  ↳ Você (respondendo): 2, sin voz
+Bot:  Anotado: opción 2, sale solo con música y subtítulos.
+Bot:  [vídeo] Story lista para aprobar. Música: 1 ⭐ piano, 2 guitarra, 3 lo-fi
+  ↳ Você (respondendo): aprobado, música 2, 7 pm
+Bot:  Aprobado. A las 7 pm te mando todo para publicar.
+Bot:  [vídeo + capa] Hora de publicar: súbela con este caption … Responde *publicada* cuando quede.
+  ↳ Você (respondendo): publicada
+```
+
+Se você escrever sem responder a uma mensagem, o bot entende como uma thread nova e não sabe de qual peça você fala.
+
+**Exemplo no Slack**
+
+```text
+#conteudo
+  bot: Reel del mié 17: 3 opciones … Responde en este hilo con el número y tus correcciones.
+    └ thread · você: la 1, pero el personaje es una paseadora
+    └ thread · bot: Anotado: opción 1. Libreto: … [voz.mp3] *sin voz*, *otra voz* o *la grabo yo*
+    └ thread · você: la grabo yo  [áudio]
+    └ thread · bot: Recibí tu audio. Armo el video con tu voz.
+```
 
 ### Agendar as execuções
 
