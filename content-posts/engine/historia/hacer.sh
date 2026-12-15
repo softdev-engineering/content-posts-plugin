@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Pipeline del formato historia (skill content-reel). Uso: hacer.sh <carpeta> <paso>
 #   voz      guion.json -> assets/voz (Valeria -8 %, pausas 650/250 ms, 3 tomas) y words.json (Whisper + anclaje a silencios)
+#   grabada <audio>  la grabación de la persona en vez del TTS (limpia, alinea y ancla)
+#   muda     sin voz y sin TTS: tiempos estimados; el render sale solo con música y subtítulos
 #   armar    generar.py + lint + snapshot (snaps/contact-sheet*.jpg) + check
 #   render   render.mp4 + música -> historia-<slug>.mp4 y la misma sin música en historia-<slug>-sin-musica.mp4
 #            (MUSICA=<mp3> para otra pista; SIN_VOZ=1 quita la voz; SIN_MUSICA=1 deja solo la voz)
@@ -22,6 +24,11 @@ case "$2" in
     VOZ_SENTENCE_MS=${VOZ_SENTENCE_MS:-650} VOZ_COMMA_MS=${VOZ_COMMA_MS:-250} "$CONTENT_HOME/.venv/bin/python" "$ENGINE/tools/voz-natural.py" "$D/guion.json" "$D/assets/voz" ${VOZ:-$(python3 -c "import json;print(json.load(open('$CONTENT_HOME/config.json')).get('voice','valeria'))")} ${RATE:--8%} 3 | tail -1
     cp "$D/assets/voz/narration.mp3" "$D/assets/voz/narracion.mp3"
     python3 "$B/alinear.py" "$D" && python3 "$B/anclar.py" "$D" ;;
+  grabada)
+    python3 "$B/voz-propia.py" "$D" grabada "${3:?falta el audio: hacer.sh <carpeta> grabada <audio>}"
+    python3 "$B/alinear.py" "$D" && python3 "$B/anclar.py" "$D" || { echo "La grabación no coincide con el guion (frases cambiadas o saltadas): ajusta guion.json a lo que se dijo y repite grabada" >&2; exit 1; } ;;
+  muda)
+    python3 "$B/voz-propia.py" "$D" muda ;;
   armar)
     cd "$D"; python3 generar.py
     python3 -c "
@@ -41,6 +48,7 @@ if t!='story' and 'respónde' in cierre: print('AVISO: el cierre Respóndeme es 
   render)
     cd "$D"; slug=$(python3 -c "import json;print(json.load(open('meta.json'))['slug'])")
     npx hyperframes render -w 4 -o render.mp4 2>&1 | tail -1
+    [ "$(python3 -c "import json;print(json.load(open('assets/voz/voice.json')).get('voice',''))")" = none ] && SIN_VOZ=1
     M="${MUSICA:-}"; [ -n "$M" ] || [ "${SIN_MUSICA:-0}" = 1 ] || { echo "falta MUSICA=<mp3> (o SIN_MUSICA=1)" >&2; exit 2; }
     if [ "${SIN_VOZ:-0}" = 1 ]; then ffmpeg -v error -y -i render.mp4 -f lavfi -i anullsrc=r=48000:cl=stereo -map 0:v -map 1:a -c:v copy -shortest render-sin-voz.mp4; mv render-sin-voz.mp4 render.mp4; fi
     if [ "${SIN_MUSICA:-0}" = 1 ]; then ffmpeg -v error -y -i render.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:v copy -c:a aac -b:a 192k "historia-$slug.mp4"

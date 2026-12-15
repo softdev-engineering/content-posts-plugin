@@ -28,12 +28,14 @@ description: Producción de la máquina de posts (plugin content-posts). Lee en 
 
 ### Reel y reel-demo
 Exactamente la skill `content-reel`: carpeta `HOME/videos/<prod_date>-<slug>/`, `guion.json` = el estado, voz → armar → render (con `MUSICA=` = la opción 1 ⭐, escogida ANTES) → portada. La demo real va dentro de un celular en las frases 7 y 8. Si `final.script` no tiene la forma de 9 frases, reescríbelo sin cambiar dolor, nicho ni promesa, y dilo en el hilo.
-- **Voz opcional, por defecto va.** Sin voz solo si el estado trae `voice: "none"` o el hilo lo pide (`SIN_VOZ=1`). Sin llaves de voz en `HOME/.env`: sin voz y dilo.
+- **Voz (los tres modos de `content-reel` §3; por defecto la de `config.json`):** TTS → `ENGINE/historia/hacer.sh <carpeta> voz` (`VOZ=<nombre>` solo si el hilo pidió otra). Grabación (`voice: "recording"`) → baja el audio con `slack.mjs download --file-id <recording_file_id>` y `hacer.sh <carpeta> grabada <audio>`. Solo música (`voice: "none"`) → `hacer.sh <carpeta> muda` (no gasta TTS) y el render sale sin voz solo.
+- **Esperando grabación (`status: "awaiting_recording"`):** si el audio no ha llegado y el `prod_date` es HOY, no esperes más: produce con la voz por defecto, pon `voice_name` y avisa en el hilo que salió con esa voz y que se puede rehacer con la grabación si llega a tiempo. Si el `prod_date` es posterior, déjala esperando.
+- Sin llaves de voz en `HOME/.env`: modo `muda` y dilo.
 - Entrega: `reel.mp4` (= `historia-<slug>-portada.mp4`), `reel-sin-musica.mp4`, `portada.jpg`, `caption.md`. En `delivered`: `"music_baked": 1`.
 
 ### Story (1080x1920)
 - Por defecto UN video `tipo: story` de `content-reel` (sección 0): 4 frases en segunda persona, 12 a 20 s, cierre "Respóndeme PALABRA", entregado como `pantalla-1.mp4` + `pantalla-1-sin-musica.mp4`. Estática (1 a 3 pantallas) solo para una pregunta escrita.
-- Si hay varias pantallas, al menos una en movimiento. Estática: HTML → PNG. Con movimiento: formato historia corto (2 o 3 frases, máximo 15 s), completo con voz y música 1: `pantalla-<n>.mp4` + `pantalla-<n>-sin-musica.mp4`.
+- Si hay varias pantallas, al menos una en movimiento. Estática: HTML → PNG. Con movimiento: formato historia corto (2 o 3 frases, máximo 15 s), completo con voz y música 1: `pantalla-<n>.mp4` + `pantalla-<n>-sin-musica.mp4`. Mismos tres modos de voz que el reel.
 - Zona libre arriba (y<220) y abajo (y>1650). Sin stickers: la pregunta va escrita y "Respóndenos por DM".
 - Cierre de story: nunca "guarda" ni "comenta": "Respóndeme PALABRA y te muestro …" con `cierre-story.*`. Corta (2 o 3 frases) salvo que pidan la larga.
 
