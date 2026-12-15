@@ -1,11 +1,11 @@
 ---
 name: content-production
-description: Producción de la máquina de posts (plugin content-posts). Lee en el hilo de Slack la opción escogida y sus correcciones (o produce la opción 1 si nadie escogió el día de publicación), produce la pieza (carrusel PNG, story, reel o reel-demo) con demos reales y brand.md, hace QA, la sube al mismo hilo con 3 opciones de música y pide aprobación. Todo video sale COMPLETO en formato historia (skill content-reel): voz y música ya mezcladas por defecto, voz opcional. Úsala en su corrida programada, cuando el equipo escoja una opción, o cuando pidan "produce el post de hoy".
+description: Producción de la máquina de posts (plugin content-posts). Lee en el hilo del canal (Slack, Telegram o local) la opción escogida y sus correcciones (o produce la opción 1 si nadie escogió el día de publicación), produce la pieza (carrusel PNG, story, reel o reel-demo) con demos reales y brand.md, hace QA, la sube al mismo hilo con 3 opciones de música y pide aprobación. Todo video sale COMPLETO en formato historia (skill content-reel): voz y música ya mezcladas por defecto, voz opcional. Úsala en su corrida programada, cuando el equipo escoja una opción, o cuando pidan "produce el post de hoy".
 ---
 
 # Producción de contenido
 
-`ENGINE` = dos carpetas arriba de esta skill. `HOME` = `$CONTENT_HOME` o `.content/`. Idioma y tratamiento de `brand.md`. Slack siempre con `CONTENT_HOME=HOME node ENGINE/tools/slack.mjs` (ver `content-research`), nunca con un conector que escriba como una persona.
+`ENGINE` = dos carpetas arriba de esta skill. `HOME` = `$CONTENT_HOME` o `.content/`. Idioma y tratamiento de `brand.md`. El canal siempre con `CONTENT_HOME=HOME node ENGINE/channel/channel.mjs` (Slack, Telegram o local) (ver `content-research`), nunca con un conector que escriba como una persona.
 
 **Lee completos:** `HOME/strategy.md`, `HOME/brand.md`, `HOME/LEARNINGS.md`, `HOME/demos.md`, `HOME/music-style.md`. Para videos, además la skill `content-reel` completa.
 
@@ -28,7 +28,7 @@ description: Producción de la máquina de posts (plugin content-posts). Lee en 
 
 ### Reel y reel-demo
 Exactamente la skill `content-reel`: carpeta `HOME/videos/<prod_date>-<slug>/`, `guion.json` = el estado, voz → armar → render (con `MUSICA=` = la opción 1 ⭐, escogida ANTES) → portada. La demo real va dentro de un celular en las frases 7 y 8. Si `final.script` no tiene la forma de 9 frases, reescríbelo sin cambiar dolor, nicho ni promesa, y dilo en el hilo.
-- **Voz (los tres modos de `content-reel` §3; por defecto la de `config.json`):** TTS → `ENGINE/historia/hacer.sh <carpeta> voz` (`VOZ=<nombre>` solo si el hilo pidió otra). Grabación (`voice: "recording"`) → baja el audio con `slack.mjs download --file-id <recording_file_id>` y `hacer.sh <carpeta> grabada <audio>`. Solo música (`voice: "none"`) → `hacer.sh <carpeta> muda` (no gasta TTS) y el render sale sin voz solo.
+- **Voz (los tres modos de `content-reel` §3; por defecto la de `config.json`):** TTS → `ENGINE/historia/hacer.sh <carpeta> voz` (`VOZ=<nombre>` solo si el hilo pidió otra). Grabación (`voice: "recording"`) → baja el audio con `channel.mjs download --file-id <recording_file_id>` y `hacer.sh <carpeta> grabada <audio>`. Solo música (`voice: "none"`) → `hacer.sh <carpeta> muda` (no gasta TTS) y el render sale sin voz solo.
 - **Esperando grabación (`status: "awaiting_recording"`):** si el audio no ha llegado y el `prod_date` es HOY, no esperes más: produce con la voz por defecto, pon `voice_name` y avisa en el hilo que salió con esa voz y que se puede rehacer con la grabación si llega a tiempo. Si el `prod_date` es posterior, déjala esperando.
 - Sin llaves de voz en `HOME/.env`: modo `muda` y dilo.
 - Entrega: `reel.mp4` (= `historia-<slug>-portada.mp4`), `reel-sin-musica.mp4`, `portada.jpg`, `caption.md`. En `delivered`: `"music_baked": 1`.
