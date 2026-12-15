@@ -8,6 +8,7 @@
 //   node channel.mjs permalink --ts <id>
 //   node channel.mjs reply    --thread <id> (--text "<texto>" | --file <ruta>)   solo canal local: registra tu respuesta
 //   node channel.mjs test                                         manda un mensaje de prueba
+//   node channel.mjs check                                        revisa llaves y canal sin publicar nada (JSON)
 //   node channel.mjs telegram-chat-id                             lista los chats que le escribieron al bot
 import { loadConfig, loadEnv, channelType, parseArgs, textArg } from './lib.mjs';
 import { createSlack } from './slack.mjs';
@@ -37,6 +38,7 @@ const commands = {
     if (type !== 'local') throw new Error('reply es solo para el canal local: en Slack o Telegram se responde en la app');
     need('thread'); console.log(await ch.reply({ thread: a.thread, text: a.text, file: a.file }));
   },
+  async check({ ch, type }) { console.log(JSON.stringify({ type, ...(await ch.check()) })); },
   async test({ ch, type }) { console.log(`${type}: mensaje ${await ch.post({ text: 'Máquina de posts conectada ✅' })}`); },
   async 'telegram-chat-id'({ ch, type }) {
     if (type !== 'telegram') throw new Error('pon channel.type = "telegram" y TELEGRAM_BOT_TOKEN primero');

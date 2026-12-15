@@ -45,5 +45,6 @@ export function createLocal() {
       throw new Error(`no encuentro el archivo ${fileId}`);
     },
     async permalink({ id }) { return log(id); },
+    async check() { return { ok: true, detail: 'las opciones salen en el chat de Claude Code', live: false }; },
   };
 }

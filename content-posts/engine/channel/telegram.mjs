@@ -112,6 +112,14 @@ export function createTelegram({ config, env }) {
         } catch (err) { console.error(new Date().toISOString(), err.message); await new Promise((r) => setTimeout(r, 5000)); }
       }
     },
+    async check() {
+      const me = await api('getMe', {});
+      const c = await api('getChat', { chat_id: chat }).catch((e) => ({ error: e.message }));
+      if (c.error) return { ok: false, detail: `bot @${me.username}, pero no encuentro el chat ${chat} (${c.error}): escríbele al bot y corre telegram-chat-id` };
+      const group = c.type !== 'private';
+      const privacy = group && me.can_read_all_group_messages === false;
+      return { ok: true, detail: `bot @${me.username}, chat ${c.title || c.first_name || chat}${privacy ? ': en grupos solo verá respuestas directas a sus mensajes; en @BotFather /setprivacy → Disable' : ''}`, live: true };
+    },
     async chatIds() {
       const updates = await api('getUpdates', { timeout: 0 });
       const seen = new Map();

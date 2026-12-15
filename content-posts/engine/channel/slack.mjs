@@ -56,6 +56,13 @@ export function createSlack({ config, env }) {
       writeFileSync(out, Buffer.from(await res.arrayBuffer()));
       return `${out} (${file.size} bytes, ${file.mimetype})`;
     },
+    async check() {
+      const who = await api('auth.test', {});
+      const info = await api('conversations.info', { channel }, { form: true }).catch((e) => ({ error: e.message }));
+      if (info.error) return { ok: false, detail: `bot ${who.user} en ${who.team}, pero no veo el canal ${channel} (${info.error}): invita el bot con /invite` };
+      const member = info.channel.is_member;
+      return { ok: member, detail: `bot ${who.user} en ${who.team}, canal #${info.channel.name}${member ? '' : ': el bot NO está en el canal, escribe /invite @' + who.user}`, live: Boolean(env.SLACK_APP_TOKEN) };
+    },
     async permalink({ id }) {
       return (await api('chat.getPermalink', { channel, message_ts: id }, { form: true })).permalink;
     },
