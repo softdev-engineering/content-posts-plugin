@@ -31,6 +31,61 @@ claude plugin install content-posts@tripii-plugins
 | Narrator | third person, a named character | second person, talks to your customer |
 | Closing | "Comment WORD and I'll show you…" | "Reply WORD and I'll show you…" (stories can't be saved or commented) |
 
+### Usage examples
+
+Commands and Slack replies are in Spanish because the skills are written in Spanish.
+
+**From Claude Code (slash commands or plain words)**
+
+```text
+/content-setup
+/content-research                      # researches the days due today, per research_days in config.json
+/content-research 2026-12-18           # researches the pieces of one production date
+/content-production                    # produces everything chosen or due today
+/content-production 2026-12-18-story   # produces only that piece (<date>-<piece>)
+/content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
+/content-reel un reel de 9 frases sobre reservas perdidas, solo música
+/content-reel un reel con mi voz, te paso el audio      # waits for your recording
+```
+
+**Replies in the Slack thread of each piece**
+
+| You write | What happens |
+|---|---|
+| `2` | option 2 is chosen |
+| `2, cambia el gancho por "¿Te pasa esto?"` | option 2 with your corrections |
+| `sin voz` / `solo música` | the video comes out with music and subtitles only, no TTS |
+| `la grabo yo`, then a voice note or audio file | it waits for your recording and syncs the subtitles to it; if it does not arrive by production time, it uses the default voice |
+| `sin música` | voice only |
+
+If nobody chooses by `auto_choice_hour`, option 1 is produced.
+
+**Video pipeline by hand** (`ENGINE` = the plugin's `engine/` folder; the skills resolve it for you)
+
+```bash
+export CONTENT_HOME=$PWD/.content
+ENGINE/historia/hacer.sh out/mi-story voz                       # default voice (config.json → voice)
+VOZ=jorge RATE=-4% ENGINE/historia/hacer.sh out/mi-story voz      # another voice and speed
+ENGINE/historia/hacer.sh out/mi-story grabada ~/nota-de-voz.m4a   # your own recording
+ENGINE/historia/hacer.sh out/mi-story muda                      # music only, no TTS
+ENGINE/historia/hacer.sh out/mi-story armar                     # build + lint + contact sheet; warns if phrases/length don't match the type
+MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render   # final video + a -sin-musica twin
+SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render       # voice only
+ENGINE/historia/hacer.sh out/mi-story portada                   # cover image + cover on frame 0
+ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10          # 25 s sample from second 10
+```
+
+| Parameter | Where | Default |
+|---|---|---|
+| `"tipo"` | the video's `meta.json` | `reel` (`reel`, `reel-demo`, `story`) |
+| `VOZ`, `RATE` | env, step `voz` | `config.json → voice`, `-8%` |
+| `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | env, step `voz` | `650`, `250` |
+| `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | env, step `render` | music is required unless `SIN_MUSICA=1` |
+| `calendar`, `research_days` | `config.json` | which pieces each weekday and when to research them |
+| `publish.auto_choice_hour` | `config.json` | `04:00` |
+| `niches`, `vague_audience_regex` | `config.json` | used by the caption lint |
+| `slack.channel` | `config.json` | channel id where the threads go |
+
 ### Engine vs. brand
 
 | In the plugin (same for everyone) | In each project's `.content/` |
@@ -74,6 +129,59 @@ claude plugin install content-posts@tripii-plugins
 | Narrador | tercera persona, un personaje con nombre | segunda persona, le habla a tu cliente |
 | Cierre | "Comenta PALABRA y te muestro…" | "Respóndeme PALABRA y te muestro…" (las stories no se guardan ni se comentan) |
 
+### Ejemplos de uso
+
+**Desde Claude Code (comandos o palabras normales)**
+
+```text
+/content-setup
+/content-research                      # investiga los días que tocan hoy, según research_days de config.json
+/content-research 2026-12-18           # investiga las piezas de una fecha de producción
+/content-production                    # produce todo lo escogido o lo que vence hoy
+/content-production 2026-12-18-story   # produce solo esa pieza (<fecha>-<pieza>)
+/content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
+/content-reel un reel de 9 frases sobre reservas perdidas, solo música
+/content-reel un reel con mi voz, te paso el audio      # espera tu grabación
+```
+
+**Respuestas en el hilo de Slack de cada pieza**
+
+| Escribes | Qué pasa |
+|---|---|
+| `2` | queda escogida la opción 2 |
+| `2, cambia el gancho por "¿Te pasa esto?"` | la opción 2 con tus correcciones |
+| `sin voz` / `solo música` | el video sale solo con música y subtítulos, sin TTS |
+| `la grabo yo`, y luego una nota de voz o un audio | espera tu grabación y sincroniza los subtítulos con ella; si no llega a la hora de producción, sale con la voz por defecto |
+| `sin música` | solo voz |
+
+Si nadie escoge antes de `auto_choice_hour`, se produce la opción 1.
+
+**El pipeline de video a mano** (`ENGINE` = la carpeta `engine/` del plugin; las skills la encuentran solas)
+
+```bash
+export CONTENT_HOME=$PWD/.content
+ENGINE/historia/hacer.sh out/mi-story voz                       # voz por defecto (config.json → voice)
+VOZ=jorge RATE=-4% ENGINE/historia/hacer.sh out/mi-story voz      # otra voz y velocidad
+ENGINE/historia/hacer.sh out/mi-story grabada ~/nota-de-voz.m4a   # tu propia grabación
+ENGINE/historia/hacer.sh out/mi-story muda                      # solo música, sin TTS
+ENGINE/historia/hacer.sh out/mi-story armar                     # arma + lint + hoja de cuadros; avisa si frases o duración no cuadran con el tipo
+MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render   # video final + su gemelo -sin-musica
+SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render       # solo voz
+ENGINE/historia/hacer.sh out/mi-story portada                   # portada + portada en el cuadro 0
+ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10          # muestra de 25 s desde el segundo 10
+```
+
+| Parámetro | Dónde | Por defecto |
+|---|---|---|
+| `"tipo"` | el `meta.json` del video | `reel` (`reel`, `reel-demo`, `story`) |
+| `VOZ`, `RATE` | variable de entorno, paso `voz` | `config.json → voice`, `-8%` |
+| `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | variable de entorno, paso `voz` | `650`, `250` |
+| `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | variable de entorno, paso `render` | la música es obligatoria salvo con `SIN_MUSICA=1` |
+| `calendar`, `research_days` | `config.json` | qué piezas lleva cada día y cuándo se investigan |
+| `publish.auto_choice_hour` | `config.json` | `04:00` |
+| `niches`, `vague_audience_regex` | `config.json` | los usa el lint de captions |
+| `slack.channel` | `config.json` | id del canal donde van los hilos |
+
 ### Motor vs. marca
 
 | En el plugin (igual para todos) | En `.content/` de cada proyecto |
@@ -116,6 +224,61 @@ claude plugin install content-posts@tripii-plugins
 | Duração | 30 a 40 s | 12 a 20 s |
 | Narrador | terceira pessoa, um personagem com nome | segunda pessoa, fala com o seu cliente |
 | Fechamento | "Comente PALAVRA e eu te mostro…" | "Me responda PALAVRA e eu te mostro…" (stories não podem ser salvos nem comentados) |
+
+### Exemplos de uso
+
+Os comandos e as respostas no Slack ficam em espanhol, porque as skills estão em espanhol.
+
+**No Claude Code (comandos ou palavras normais)**
+
+```text
+/content-setup
+/content-research                      # pesquisa os dias previstos para hoje, conforme research_days do config.json
+/content-research 2026-12-18           # pesquisa as peças de uma data de produção
+/content-production                    # produz tudo o que foi escolhido ou vence hoje
+/content-production 2026-12-18-story   # produz só essa peça (<data>-<peça>)
+/content-reel una story sobre clientes que preguntan precios por DM, palabra PRECIO
+/content-reel un reel de 9 frases sobre reservas perdidas, solo música
+/content-reel un reel con mi voz, te paso el audio      # espera a sua gravação
+```
+
+**Respostas na thread do Slack de cada peça**
+
+| Você escreve | O que acontece |
+|---|---|
+| `2` | a opção 2 fica escolhida |
+| `2, cambia el gancho por "¿Te pasa esto?"` | a opção 2 com as suas correções |
+| `sin voz` / `solo música` | o vídeo sai só com música e legendas, sem TTS |
+| `la grabo yo`, e depois um áudio | espera a sua gravação e sincroniza as legendas com ela; se não chegar até a hora da produção, sai com a voz padrão |
+| `sin música` | só voz |
+
+Se ninguém escolher até `auto_choice_hour`, a opção 1 é produzida.
+
+**O pipeline de vídeo manualmente** (`ENGINE` = a pasta `engine/` do plugin; as skills a encontram sozinhas)
+
+```bash
+export CONTENT_HOME=$PWD/.content
+ENGINE/historia/hacer.sh out/mi-story voz                       # voz padrão (config.json → voice)
+VOZ=jorge RATE=-4% ENGINE/historia/hacer.sh out/mi-story voz      # outra voz e velocidade
+ENGINE/historia/hacer.sh out/mi-story grabada ~/nota-de-voz.m4a   # a sua própria gravação
+ENGINE/historia/hacer.sh out/mi-story muda                      # só música, sem TTS
+ENGINE/historia/hacer.sh out/mi-story armar                     # monta + lint + folha de quadros; avisa se frases ou duração não batem com o tipo
+MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render   # vídeo final + a versão -sin-musica
+SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render       # só voz
+ENGINE/historia/hacer.sh out/mi-story portada                   # capa + capa no quadro 0
+ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10          # amostra de 25 s a partir do segundo 10
+```
+
+| Parâmetro | Onde | Padrão |
+|---|---|---|
+| `"tipo"` | o `meta.json` do vídeo | `reel` (`reel`, `reel-demo`, `story`) |
+| `VOZ`, `RATE` | variável de ambiente, passo `voz` | `config.json → voice`, `-8%` |
+| `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | variável de ambiente, passo `voz` | `650`, `250` |
+| `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | variável de ambiente, passo `render` | a música é obrigatória, exceto com `SIN_MUSICA=1` |
+| `calendar`, `research_days` | `config.json` | quais peças em cada dia e quando pesquisá-las |
+| `publish.auto_choice_hour` | `config.json` | `04:00` |
+| `niches`, `vague_audience_regex` | `config.json` | usados pelo lint de legendas |
+| `slack.channel` | `config.json` | id do canal onde ficam as threads |
 
 ### Motor vs. marca
 
