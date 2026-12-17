@@ -7,7 +7,7 @@ description: Producción de la máquina de posts (plugin content-posts). Lee en 
 
 `ENGINE` = dos carpetas arriba de esta skill. `HOME` = `$CONTENT_HOME` o `.content/`. Idioma y tratamiento de `brand.md`. El canal siempre con `CONTENT_HOME=HOME node ENGINE/channel/channel.mjs` (Slack, Telegram o local) (ver `content-research`), nunca con un conector que escriba como una persona.
 
-**Lee completos:** `HOME/strategy.md`, `HOME/brand.md`, `HOME/LEARNINGS.md`, `HOME/demos.md`, `HOME/music-style.md`. Para videos, además la skill `content-reel` completa.
+**Lee completos:** `HOME/strategy.md`, `HOME/brand.md`, `HOME/feedback.md` (cada lección vigente que aplique a producción y a esta pieza se cumple y se revisa en el QA), `HOME/LEARNINGS.md`, `HOME/demos.md`, `HOME/music-style.md`. Para videos, además la skill `content-reel` completa.
 
 ## Paso 1. Qué producir
 
@@ -24,7 +24,8 @@ description: Producción de la máquina de posts (plugin content-posts). Lee en 
 ### Carrusel (1080x1350, PNG)
 - Parte de `ENGINE/carrusel/ejemplo.html` (estructura de slides); cambia tipografía, paleta y logo por los de `brand.md` / `HOME/brand/`.
 - Imágenes REALES de `demos.md` (fotogramas con `ffmpeg -ss <t> -frames:v 1` o capturas). Nada de stock.
-- Exporta cada slide con Chrome headless. Escribe `caption.md` (caption + 3 a 5 hashtags + CTA).
+- Exporta cada slide con Chrome headless. Escribe `caption.md` (caption + 3 a 5 hashtags + CTA). Nómbralas `slide-01.png`, `slide-02.png`…
+- **El carrusel siempre lleva música.** Instagram no acepta audio en un carrusel de fotos subido por archivo, así que cada lámina sale también como video de 8 s con el tramo siguiente de la pista: `ENGINE/tools/music.sh carrusel <dir> HOME/inbox/<prod_date>/musica/1.mp3 <start_s>` → `<dir>/con-musica/slide-01.mp4`… En `delivered`: `"music_baked": 1`.
 
 ### Reel y reel-demo
 Exactamente la skill `content-reel`: carpeta `HOME/videos/<prod_date>-<slug>/`, `guion.json` = el estado, voz → armar → render (con `MUSICA=` = la opción 1 ⭐, escogida ANTES) → portada. La demo real va dentro de un celular en las frases 7 y 8. Si `final.script` no tiene la forma de 9 frases, reescríbelo sin cambiar dolor, nicho ni promesa, y dilo en el hilo.
@@ -40,7 +41,7 @@ Exactamente la skill `content-reel`: carpeta `HOME/videos/<prod_date>-<slug>/`, 
 - Cierre de story: nunca "guarda" ni "comenta": "Respóndeme PALABRA y te muestro …" con `cierre-story.*`. Corta (2 o 3 frases) salvo que pidan la larga.
 
 ### Música (toda pieza)
-- 3 opciones instrumentales que cumplan `music-style.md`, con licencia comercial sin atribución (Mixkit: `curl -sL -A "Mozilla/5.0" https://mixkit.co/free-stock-music/mood/<relaxing|happy|...>/` → `https://assets.mixkit.co/music/<id>/<id>.mp3`). La recomendada ⭐ es siempre la 1 (es la que sale si nadie elige). No repitas pistas de las últimas 2 semanas.
+- 3 opciones instrumentales que cumplan `music-style.md`, con licencia comercial sin atribución (Mixkit: `curl -sL -A "Mozilla/5.0" https://mixkit.co/free-stock-music/mood/<relaxing|happy|...>/` → `https://assets.mixkit.co/music/<id>/<id>.mp3`). La recomendada ⭐ es siempre la 1 (es la que sale si nadie elige). No repitas pistas de las últimas 2 semanas. Para un carrusel, que dure al menos `start_s` + 8 s por lámina y suene pareja.
 - Bájalas a `HOME/inbox/<prod_date>/musica/<n>.mp3` y corta un fragmento para oír: `ENGINE/tools/music.sh preview <mp3> <dir>/musica-<n>.mp3 <inicio_s> 25`.
 - Estado: `music_options: [{n, title, artist, mood, url, file, start_s, preview, recommended}]`.
 
@@ -55,8 +56,8 @@ Exactamente la skill `content-reel`: carpeta `HOME/videos/<prod_date>-<slug>/`, 
 
 ## Paso 4. Entregar
 
-1. Sube al hilo cada archivo en orden (`upload --comment "Slide 1 de 7" | "Reel" | "Pantalla 1 de 2"`) y los 3 audios de música (`"Música <n>: <título> · <artista> · <clima>[ ⭐]"`).
+1. Sube al hilo cada archivo en orden (en un carrusel, los PNG y un solo video de muestra, `con-musica/slide-01.mp4`, para oír cómo queda) (`upload --comment "Slide 1 de 7" | "Reel" | "Pantalla 1 de 2"`) y los 3 audios de música (`"Música <n>: <título> · <artista> · <clima>[ ⭐]"`).
 2. Un mensaje con: orden de las pantallas, CTA, caption, las 3 músicas, resultado del QA y la ruta local.
-3. Un mensaje propio de aprobación: "¿La programo? Respondan 'aprobado' y, si quieren, la hora y la música ('aprobado, 6 pm, música 2'). Sin hora sale a las <default_time>; sin música, la 1. Si nadie aprueba, a las <auto_publish_hour> del <prod_date> se publica tal como está, con la música 1."
+3. Un mensaje propio de aprobación: "¿La programo? Respondan 'aprobado' y, si quieren, la hora y la música ('aprobado, 6 pm, música 2'). Sin hora sale a las <`publish_time` del estado o, si no trae, default_time>; sin música, la 1. Si nadie aprueba, a las <auto_publish_hour> del <prod_date> se publica tal como está, con la música 1."
 4. Estado: `delivered: [{piece, dir, music_baked}]`, `status: "awaiting_approval"`, `last_seen_ts`.
-5. Lo que aprendiste de las correcciones del equipo y valga para siempre: una línea con fecha en `HOME/LEARNINGS.md`.
+5. Si aprendiste algo de la máquina (herramientas, fallas), una línea con fecha en `HOME/LEARNINGS.md`. Lo que enseñan las correcciones del equipo va en `HOME/feedback.md` con el formato de ese archivo (si el vigía no lo anotó ya).

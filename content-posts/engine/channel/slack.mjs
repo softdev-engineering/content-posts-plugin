@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
 
 const MACHINE_MARK = /Sent using/i;
+const HUMAN_SUBTYPES = [undefined, 'file_share', 'thread_broadcast'];
+const THREAD_WINDOW_S = 7 * 24 * 3600;
 
 export function createSlack({ config, env }) {
   const TOKEN = env.SLACK_BOT_TOKEN;
@@ -21,7 +23,26 @@ export function createSlack({ config, env }) {
   let me;
   const botUser = async () => (me ??= (await api('auth.test', {})).user_id);
 
+  const view = (m, bot) => ({ ts: m.ts, user: m.user, machine: m.user === bot || Boolean(m.bot_id) || MACHINE_MARK.test(m.text || ''), text: m.text,
+    files: (m.files || []).map((f) => ({ id: f.id, name: f.name, mimetype: f.mimetype, size: f.size })) });
+
   return {
+    async now() { return (Date.now() / 1000).toFixed(6); },
+    async recent({ since }) {
+      const bot = await botUser();
+      const out = [];
+      let cursor;
+      do {
+        const r = await api('conversations.history', { channel, oldest: String(Number(since) - THREAD_WINDOW_S), limit: '200', ...(cursor && { cursor }) }, { form: true });
+        for (const m of r.messages) {
+          if (HUMAN_SUBTYPES.includes(m.subtype) && Number(m.ts) > Number(since)) out.push({ thread: m.thread_ts || m.ts, ...view(m, bot) });
+          if (m.reply_count && Number(m.latest_reply) > Number(since))
+            for (const x of await this.thread({ thread: m.ts, since })) if (x.ts !== m.ts) out.push({ thread: m.ts, ...x });
+        }
+        cursor = r.response_metadata?.next_cursor;
+      } while (cursor);
+      return [...new Map(out.map((m) => [m.ts, m])).values()].sort((x, y) => Number(x.ts) - Number(y.ts));
+    },
     async post({ text, thread, broadcast }) {
       const r = await api('chat.postMessage', { channel, text, ...(thread && { thread_ts: thread }), ...(thread && broadcast && { reply_broadcast: true }), unfurl_links: false, unfurl_media: false });
       return r.ts;
@@ -42,8 +63,7 @@ export function createSlack({ config, env }) {
         const r = await api('conversations.replies', { channel, ts: thread, limit: '200', ...(cursor && { cursor }) }, { form: true });
         for (const m of r.messages) {
           if (since && Number(m.ts) <= Number(since)) continue;
-          out.push({ ts: m.ts, user: m.user, machine: m.user === bot || Boolean(m.bot_id) || MACHINE_MARK.test(m.text || ''), text: m.text,
-            files: (m.files || []).map((f) => ({ id: f.id, name: f.name, mimetype: f.mimetype, size: f.size })) });
+          out.push(view(m, bot));
         }
         cursor = r.response_metadata?.next_cursor;
       } while (cursor);

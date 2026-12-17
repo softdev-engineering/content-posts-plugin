@@ -5,7 +5,7 @@
     {
       "name": "content-posts",
       "source": "./content-posts",
-      "description": "Máquina de posts de Instagram: investigación con fuente, 3 opciones por pieza en Slack, producción en formato historia (voz opcional + música) y QA"
+      "description": "Máquina de posts de Instagram: calendario conversado con tu equipo, investigación con fuente, 3 opciones por pieza, carruseles, stories y reels con música (voz opcional), QA y memoria de lo que corriges"
     }
   ]
 }

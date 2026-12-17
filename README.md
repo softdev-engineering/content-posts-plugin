@@ -6,7 +6,7 @@
 
 ## English
 
-An Instagram post machine packaged as a Claude Code plugin. It researches real customer pains with sources, proposes 3 options per piece, produces carousels, stories and reels in a "story" format (optional voice + music already mixed), runs QA and tells you when to publish. You choose and approve from **Telegram**, **Slack** or **right here in Claude Code** (local channel).
+An Instagram post machine packaged as a Claude Code plugin. It plans the calendar with your team, researches real customer pains with sources, proposes 3 options per piece, produces carousels, stories and reels with music (voice is optional), runs QA, tells you when to publish and learns from every correction. You choose and approve from **Telegram**, **Slack** or **right here in Claude Code** (local channel).
 
 ### Install
 
@@ -97,7 +97,7 @@ Bot:  [video + cover] Hora de publicar: súbela con este caption … Responde *p
   ↳ You (replying): publicada
 ```
 
-If you write without replying to a message, the bot takes it as a new thread and does not know which piece you mean.
+If you write without replying to a message, the bot treats it as a general message (a question, an idea, the calendar). To choose or approve a piece, always reply to its message.
 
 **Slack example**
 
@@ -110,6 +110,31 @@ If you write without replying to a message, the bot takes it as a new thread and
     └ thread · bot: Recibí tu audio. Armo el video con tu voz.
 ```
 
+### Plan the calendar and teach it your taste
+
+Your normal week lives in `config.json → calendar`. For specific dates, anyone on the team just talks to the watcher in the channel (in local, in the chat):
+
+```text
+You: planeemos la próxima semana, con un reel extra
+Bot: 8 piezas: 3 reels, 2 carruseles, 3 stories …
+     lun 21 · carrusel 12:00 · educación · paseadores · clientes que no pagan
+     mié 23 · reel 18:00 · producto · guarderías · rutas largas …
+     Ajusten lo que quieran aquí. Cuando esté, respondan *aprobado*.
+You: el viernes no publiquemos, y el reel del miércoles a las 10
+Bot: Cambié: mié 23 reel 10:00 · vie 25 no se publica
+You: aprobado
+Bot: Quedó en el calendario: 7 piezas del 21 al 25.
+```
+
+- Plan a day, a week or a month. Small changes work too: "mueve el reel del 23 al 24", "agrega una story el sábado a las 10", "¿qué sale mañana?".
+- Planning produces nothing in advance: each piece is researched and produced on its day, following what was agreed (`.content/calendar.json`).
+- **Memory:** when the team corrects, rejects or sets a rule ("de ahora en adelante…"), the watcher writes the lesson in `.content/feedback.md`, and research and production follow it from then on. You can edit that file by hand.
+- In a channel where people also chat among themselves, set `channel.loose_messages: false`: the bot then only reacts in the threads of pieces and plans.
+
+### Carousels with music
+
+Instagram does not accept audio on a photo carousel uploaded as files, so each slide also comes out as an 8-second video with the next stretch of the same track (`con-musica/slide-01.mp4`…). At publish time you get those files in order. If you prefer photos, use the PNGs and add the music in the Instagram app.
+
 ### Schedule the runs
 
 ```bash
@@ -118,18 +143,19 @@ bash <ENGINE>/tools/schedule.sh install   # installs it in crontab (Mac and Linu
 bash <ENGINE>/tools/schedule.sh remove    # removes it
 ```
 
-It schedules research (`schedule.research`, on the `research_days`), production (`publish.auto_choice_hour`, on the `calendar` days), a backup watcher every `schedule.watch_every_minutes` and, with Telegram or Slack, the live listener that wakes the watcher as soon as someone replies. The scheduled watcher only opens Claude when there is something to do (new replies, a passed deadline or a time to publish), so it costs nothing when nothing happens. The computer must be on and `claude` signed in. The Claude commands can be changed in `config.json → agent`.
+It schedules research (`schedule.research`) and production (`publish.auto_choice_hour`) every day, a backup watcher every `schedule.watch_every_minutes` and, with Telegram or Slack, the live listener that wakes the watcher as soon as someone writes. Research and production only open Claude when the agreed calendar has work for that day. **Coming from 0.2?** Run `schedule.sh install` again so the runs follow the calendar. The scheduled watcher only opens Claude when there is something to do (new replies, a passed deadline or a time to publish), so it costs nothing when nothing happens. The computer must be on and `claude` signed in. The Claude commands can be changed in `config.json → agent`.
 
 ### Usage examples
 
 Commands and replies are in Spanish because the skills are written in Spanish.
 
 ```text
-/content-research                      # researches what is due today, per research_days
+/content-research                      # researches what is due today, per the calendar
 /content-research 2026-12-18           # researches the pieces of one production date
 /content-production                    # produces everything chosen or due today
 /content-production 2026-12-18-story   # produces only that piece (<date>-<piece>)
 /content-watch                         # reads the threads and acts (local channel: after you reply)
+/content-watch planeemos enero          # plan the calendar (or say it in the channel)
 /content-connect telegram              # connect or switch the channel
 /content-doctor                        # check everything and get fixes
 /content-doctor no me llegan las opciones del jueves   # diagnose a specific symptom
@@ -167,6 +193,8 @@ MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render     # final video 
 SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render         # voice only
 ENGINE/historia/hacer.sh out/mi-story portada                     # cover image + cover on frame 0
 ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # 25 s sample from second 10
+ENGINE/tools/music.sh carrusel out/mi-carrusel pista.mp3 20       # each slide-NN.png as a video with music, from second 20
+python3 ENGINE/tools/content-calendar.py show                     # agreed calendar for the next 2 weeks
 ```
 
 | Parameter | Where | Default |
@@ -176,7 +204,8 @@ ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # 25 s sample 
 | `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | env, step `voz` | `650`, `250` |
 | `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | env, step `render` | music is required unless `SIN_MUSICA=1` |
 | `channel.type`, `channel.id`, `channel.chat_id` | `config.json` | `local` |
-| `calendar`, `research_days` | `config.json` | which pieces each weekday and when to research them |
+| `calendar`, `research_days`, `lead_days` | `config.json` | the normal week, which days research runs and how many days ahead each piece is researched (`default`: 1) |
+| `channel.loose_messages` | `config.json` | `true`: also answers messages outside the pieces' threads |
 | `schedule.research`, `schedule.watch_every_minutes` | `config.json` | `16:00`, `30` |
 | `publish.auto_choice_hour`, `publish.auto_publish_hour`, `publish.default_time` | `config.json` | `04:00`, `11:00`, `18:00` |
 | `timezone` | `config.json` | your team's |
@@ -196,7 +225,7 @@ ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # 25 s sample 
 
 | In the plugin (same for everyone) | In each project's `.content/` |
 |---|---|
-| skills, `engine/channel` (Slack, Telegram, local, listener), `engine/historia` (video template and pipeline), `engine/tools` (voice, music, caption lint, reel timer, scheduling), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (keys, never in git), `state/`, `out/`, `videos/`, `logs/` |
+| skills, `engine/channel` (Slack, Telegram, local, listener), `engine/historia` (video template and pipeline), `engine/tools` (voice, music, caption lint, reel timer, scheduling), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `feedback.md`, `calendar.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (keys, never in git), `state/`, `out/`, `videos/`, `logs/` |
 
 ### Requirements
 
@@ -210,7 +239,7 @@ Automatic Instagram publishing through the Meta API (today it reminds you at the
 
 ## Español
 
-Máquina de posts para Instagram empaquetada como plugin de Claude Code. Investiga dolores reales con fuente, propone 3 opciones por pieza, produce carruseles, stories y reels en formato historia (voz opcional + música ya mezclada), hace QA y te avisa a qué hora publicar. Escoges y apruebas desde **Telegram**, **Slack** o **aquí mismo en Claude Code** (canal local).
+Máquina de posts para Instagram empaquetada como plugin de Claude Code. Planea el calendario con tu equipo, investiga dolores reales con fuente, propone 3 opciones por pieza, produce carruseles, stories y reels con música (la voz es opcional), hace QA, te avisa a qué hora publicar y aprende de cada corrección. Escoges y apruebas desde **Telegram**, **Slack** o **aquí mismo en Claude Code** (canal local).
 
 ### Instalar
 
@@ -301,7 +330,7 @@ Bot:  [video + portada] Hora de publicar: súbela con este caption … Responde 
   ↳ Tú (respondiendo): publicada
 ```
 
-Si escribes sin responder a un mensaje, el bot lo toma como un hilo nuevo y no sabe de qué pieza hablas.
+Si escribes sin responder a un mensaje, el bot lo toma como un mensaje general (una pregunta, una idea, el calendario). Para escoger o aprobar una pieza, responde siempre a su mensaje.
 
 **Slack, ejemplo**
 
@@ -314,6 +343,31 @@ Si escribes sin responder a un mensaje, el bot lo toma como un hilo nuevo y no s
     └ hilo · bot: Recibí tu audio. Armo el video con tu voz.
 ```
 
+### Planear el calendario y enseñarle tu gusto
+
+La semana normal vive en `config.json → calendar`. Para fechas concretas, cualquiera del equipo le habla al vigía en el canal (en local, en el chat):
+
+```text
+Tú:  planeemos la próxima semana, con un reel extra
+Bot: 8 piezas: 3 reels, 2 carruseles, 3 stories …
+     lun 21 · carrusel 12:00 · educación · paseadores · clientes que no pagan
+     mié 23 · reel 18:00 · producto · guarderías · rutas largas …
+     Ajusten lo que quieran aquí. Cuando esté, respondan *aprobado*.
+Tú:  el viernes no publiquemos, y el reel del miércoles a las 10
+Bot: Cambié: mié 23 reel 10:00 · vie 25 no se publica
+Tú:  aprobado
+Bot: Quedó en el calendario: 7 piezas del 21 al 25.
+```
+
+- Planea un día, una semana o un mes. También sirven los cambios sueltos: "mueve el reel del 23 al 24", "agrega una story el sábado a las 10", "¿qué sale mañana?".
+- Planear no produce nada por adelantado: cada pieza se investiga y se produce en su día, según lo acordado (`.content/calendar.json`).
+- **Memoria:** cuando el equipo corrige, rechaza o pone una regla ("de ahora en adelante…"), el vigía anota la lección en `.content/feedback.md`, y la investigación y la producción la siguen desde ahí. Puedes editar ese archivo a mano.
+- Si en el canal la gente también conversa de otras cosas, pon `channel.loose_messages: false`: el bot solo reacciona en los hilos de las piezas y los planes.
+
+### Carruseles con música
+
+Instagram no acepta audio en un carrusel de fotos subido por archivo, así que cada lámina sale también como un video de 8 segundos con el tramo siguiente de la misma pista (`con-musica/slide-01.mp4`…). A la hora de publicar te llegan esos archivos en orden. Si prefieres fotos, usa los PNG y ponle la música desde la app de Instagram.
+
 ### Programar las corridas
 
 ```bash
@@ -322,18 +376,19 @@ bash <ENGINE>/tools/schedule.sh install   # lo instala en crontab (Mac y Linux)
 bash <ENGINE>/tools/schedule.sh remove    # lo quita
 ```
 
-Programa la investigación (`schedule.research`, los días de `research_days`), la producción (`publish.auto_choice_hour`, los días de `calendar`), el vigía de respaldo cada `schedule.watch_every_minutes` y, con Telegram o Slack, el oyente en vivo, que despierta al vigía apenas alguien responde. El vigía programado solo abre Claude si hay algo que hacer (respuestas nuevas, un plazo vencido o una hora de publicar), así que no gasta cuando no pasa nada. El equipo tiene que estar prendido y `claude` con sesión iniciada. Los comandos de Claude se pueden cambiar en `config.json → agent`.
+Programa todos los días la investigación (`schedule.research`) y la producción (`publish.auto_choice_hour`), el vigía de respaldo cada `schedule.watch_every_minutes` y, con Telegram o Slack, el oyente en vivo, que despierta al vigía apenas alguien escribe. La investigación y la producción solo abren Claude si el calendario acordado trae trabajo para ese día. **¿Vienes de la 0.2?** Corre otra vez `schedule.sh install` para que las corridas sigan el calendario. El vigía programado solo abre Claude si hay algo que hacer (respuestas nuevas, un plazo vencido o una hora de publicar), así que no gasta cuando no pasa nada. El equipo tiene que estar prendido y `claude` con sesión iniciada. Los comandos de Claude se pueden cambiar en `config.json → agent`.
 
 ### Ejemplos de uso
 
 Los comandos y las respuestas van en español porque las skills están en español.
 
 ```text
-/content-research                      # investiga lo que toca hoy, según research_days
+/content-research                      # investiga lo que toca hoy, según el calendario
 /content-research 2026-12-18           # investiga las piezas de una fecha de producción
 /content-production                    # produce todo lo escogido o lo que vence hoy
 /content-production 2026-12-18-story   # produce solo esa pieza (<fecha>-<pieza>)
 /content-watch                         # lee los hilos y actúa (canal local: después de responder)
+/content-watch planeemos enero          # planear el calendario (o dilo en el canal)
 /content-connect telegram              # conecta o cambia el canal
 /content-doctor                        # revisa todo y dice cómo arreglarlo
 /content-doctor no me llegan las opciones del jueves   # diagnostica un síntoma
@@ -371,6 +426,8 @@ MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render     # video final 
 SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render         # solo voz
 ENGINE/historia/hacer.sh out/mi-story portada                     # portada + portada en el cuadro 0
 ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # muestra de 25 s desde el segundo 10
+ENGINE/tools/music.sh carrusel out/mi-carrusel pista.mp3 20       # cada slide-NN.png como video con música, desde el segundo 20
+python3 ENGINE/tools/content-calendar.py show                     # calendario acordado de las próximas 2 semanas
 ```
 
 | Parámetro | Dónde | Por defecto |
@@ -380,7 +437,8 @@ ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # muestra de 2
 | `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | variable de entorno, paso `voz` | `650`, `250` |
 | `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | variable de entorno, paso `render` | la música es obligatoria salvo con `SIN_MUSICA=1` |
 | `channel.type`, `channel.id`, `channel.chat_id` | `config.json` | `local` |
-| `calendar`, `research_days` | `config.json` | qué piezas lleva cada día y cuándo se investigan |
+| `calendar`, `research_days`, `lead_days` | `config.json` | la semana normal, qué días se investiga y con cuántos días de anticipación cada pieza (`default`: 1) |
+| `channel.loose_messages` | `config.json` | `true`: también contesta los mensajes fuera de los hilos de las piezas |
 | `schedule.research`, `schedule.watch_every_minutes` | `config.json` | `16:00`, `30` |
 | `publish.auto_choice_hour`, `publish.auto_publish_hour`, `publish.default_time` | `config.json` | `04:00`, `11:00`, `18:00` |
 | `timezone` | `config.json` | la del equipo |
@@ -400,7 +458,7 @@ ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # muestra de 2
 
 | En el plugin (igual para todos) | En `.content/` de cada proyecto |
 |---|---|
-| skills, `engine/channel` (Slack, Telegram, local, oyente), `engine/historia` (plantilla y pipeline de video), `engine/tools` (voz, música, lint de captions, cronómetro de reels, programación), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (llaves, nunca en git), `state/`, `out/`, `videos/`, `logs/` |
+| skills, `engine/channel` (Slack, Telegram, local, oyente), `engine/historia` (plantilla y pipeline de video), `engine/tools` (voz, música, lint de captions, cronómetro de reels, programación), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `feedback.md`, `calendar.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (llaves, nunca en git), `state/`, `out/`, `videos/`, `logs/` |
 
 ### Requisitos
 
@@ -414,7 +472,7 @@ Publicación automática en Instagram por la API de Meta (hoy te avisa a la hora
 
 ## Português
 
-Uma máquina de posts para Instagram empacotada como plugin do Claude Code. Pesquisa dores reais com fonte, propõe 3 opções por peça, produz carrosséis, stories e reels no formato "história" (voz opcional + música já mixada), faz QA e avisa a hora de publicar. Você escolhe e aprova pelo **Telegram**, pelo **Slack** ou **aqui mesmo no Claude Code** (canal local).
+Uma máquina de posts para Instagram empacotada como plugin do Claude Code. Planeja o calendário com a sua equipe, pesquisa dores reais com fonte, propõe 3 opções por peça, produz carrosséis, stories e reels com música (a voz é opcional), faz QA, avisa a hora de publicar e aprende com cada correção. Você escolhe e aprova pelo **Telegram**, pelo **Slack** ou **aqui mesmo no Claude Code** (canal local).
 
 ### Instalar
 
@@ -505,7 +563,7 @@ Bot:  [vídeo + capa] Hora de publicar: súbela con este caption … Responde *p
   ↳ Você (respondendo): publicada
 ```
 
-Se você escrever sem responder a uma mensagem, o bot entende como uma thread nova e não sabe de qual peça você fala.
+Se você escrever sem responder a uma mensagem, o bot entende como uma mensagem geral (uma pergunta, uma ideia, o calendário). Para escolher ou aprovar uma peça, responda sempre à mensagem dela.
 
 **Exemplo no Slack**
 
@@ -518,6 +576,31 @@ Se você escrever sem responder a uma mensagem, o bot entende como uma thread no
     └ thread · bot: Recibí tu audio. Armo el video con tu voz.
 ```
 
+### Planejar o calendário e ensinar o seu gosto
+
+A semana normal fica em `config.json → calendar`. Para datas específicas, qualquer pessoa da equipe fala com o vigia no canal (no local, no chat):
+
+```text
+Você: planeemos la próxima semana, con un reel extra
+Bot:  8 piezas: 3 reels, 2 carruseles, 3 stories …
+      lun 21 · carrusel 12:00 · educación · paseadores · clientes que no pagan
+      mié 23 · reel 18:00 · producto · guarderías · rutas largas …
+      Ajusten lo que quieran aquí. Cuando esté, respondan *aprobado*.
+Você: el viernes no publiquemos, y el reel del miércoles a las 10
+Bot:  Cambié: mié 23 reel 10:00 · vie 25 no se publica
+Você: aprobado
+Bot:  Quedó en el calendario: 7 piezas del 21 al 25.
+```
+
+- Planeje um dia, uma semana ou um mês. Mudanças avulsas também funcionam: "mueve el reel del 23 al 24", "agrega una story el sábado a las 10", "¿qué sale mañana?".
+- Planejar não produz nada com antecedência: cada peça é pesquisada e produzida no seu dia, conforme o combinado (`.content/calendar.json`).
+- **Memória:** quando a equipe corrige, rejeita ou define uma regra ("de ahora en adelante…"), o vigia anota a lição em `.content/feedback.md`, e a pesquisa e a produção passam a segui-la. Você pode editar esse arquivo à mão.
+- Se no canal as pessoas também conversam sobre outros assuntos, use `channel.loose_messages: false`: o bot só reage nas threads das peças e dos planos.
+
+### Carrosséis com música
+
+O Instagram não aceita áudio em um carrossel de fotos enviado por arquivo, então cada lâmina também sai como um vídeo de 8 segundos com o trecho seguinte da mesma faixa (`con-musica/slide-01.mp4`…). Na hora de publicar, você recebe esses arquivos em ordem. Se preferir fotos, use os PNG e coloque a música no app do Instagram.
+
 ### Agendar as execuções
 
 ```bash
@@ -526,18 +609,19 @@ bash <ENGINE>/tools/schedule.sh install   # instala no crontab (Mac e Linux)
 bash <ENGINE>/tools/schedule.sh remove    # remove
 ```
 
-Agenda a pesquisa (`schedule.research`, nos `research_days`), a produção (`publish.auto_choice_hour`, nos dias do `calendar`), um vigia de reserva a cada `schedule.watch_every_minutes` e, com Telegram ou Slack, o ouvinte ao vivo, que acorda o vigia assim que alguém responde. O vigia agendado só abre o Claude quando há algo a fazer (respostas novas, um prazo vencido ou uma hora de publicar), então não gasta quando nada acontece. O computador precisa estar ligado e o `claude` com sessão iniciada. Os comandos do Claude podem ser mudados em `config.json → agent`.
+Agenda todos os dias a pesquisa (`schedule.research`) e a produção (`publish.auto_choice_hour`), um vigia de reserva a cada `schedule.watch_every_minutes` e, com Telegram ou Slack, o ouvinte ao vivo, que acorda o vigia assim que alguém escreve. A pesquisa e a produção só abrem o Claude quando o calendário combinado tem trabalho para aquele dia. **Vem da 0.2?** Rode `schedule.sh install` de novo para que as execuções sigam o calendário. O vigia agendado só abre o Claude quando há algo a fazer (respostas novas, um prazo vencido ou uma hora de publicar), então não gasta quando nada acontece. O computador precisa estar ligado e o `claude` com sessão iniciada. Os comandos do Claude podem ser mudados em `config.json → agent`.
 
 ### Exemplos de uso
 
 Os comandos e as respostas ficam em espanhol, porque as skills estão em espanhol.
 
 ```text
-/content-research                      # pesquisa o que está previsto para hoje, conforme research_days
+/content-research                      # pesquisa o que está previsto para hoje, conforme o calendário
 /content-research 2026-12-18           # pesquisa as peças de uma data de produção
 /content-production                    # produz tudo o que foi escolhido ou vence hoje
 /content-production 2026-12-18-story   # produz só essa peça (<data>-<peça>)
 /content-watch                         # lê as threads e age (canal local: depois de você responder)
+/content-watch planeemos enero          # planejar o calendário (ou diga no canal)
 /content-connect telegram              # conecta ou troca o canal
 /content-doctor                        # revisa tudo e diz como corrigir
 /content-doctor no me llegan las opciones del jueves   # diagnostica um sintoma
@@ -575,6 +659,8 @@ MUSICA=pista.mp3 ENGINE/historia/hacer.sh out/mi-story render     # vídeo final
 SIN_MUSICA=1 ENGINE/historia/hacer.sh out/mi-story render         # só voz
 ENGINE/historia/hacer.sh out/mi-story portada                     # capa + capa no quadro 0
 ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # amostra de 25 s a partir do segundo 10
+ENGINE/tools/music.sh carrusel out/mi-carrusel pista.mp3 20       # cada slide-NN.png como vídeo com música, a partir do segundo 20
+python3 ENGINE/tools/content-calendar.py show                     # calendário combinado das próximas 2 semanas
 ```
 
 | Parâmetro | Onde | Padrão |
@@ -584,7 +670,8 @@ ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # amostra de 2
 | `VOZ_SENTENCE_MS`, `VOZ_COMMA_MS` | variável de ambiente, passo `voz` | `650`, `250` |
 | `MUSICA`, `SIN_VOZ=1`, `SIN_MUSICA=1` | variável de ambiente, passo `render` | a música é obrigatória, exceto com `SIN_MUSICA=1` |
 | `channel.type`, `channel.id`, `channel.chat_id` | `config.json` | `local` |
-| `calendar`, `research_days` | `config.json` | quais peças em cada dia e quando pesquisá-las |
+| `calendar`, `research_days`, `lead_days` | `config.json` | a semana normal, em que dias se pesquisa e com quantos dias de antecedência cada peça (`default`: 1) |
+| `channel.loose_messages` | `config.json` | `true`: também responde mensagens fora das threads das peças |
 | `schedule.research`, `schedule.watch_every_minutes` | `config.json` | `16:00`, `30` |
 | `publish.auto_choice_hour`, `publish.auto_publish_hour`, `publish.default_time` | `config.json` | `04:00`, `11:00`, `18:00` |
 | `timezone` | `config.json` | a da equipe |
@@ -604,7 +691,7 @@ ENGINE/tools/music.sh preview pista.mp3 muestra.mp3 10            # amostra de 2
 
 | No plugin (igual para todos) | Em `.content/` de cada projeto |
 |---|---|
-| skills, `engine/channel` (Slack, Telegram, local, ouvinte), `engine/historia` (template e pipeline de vídeo), `engine/tools` (voz, música, lint de legendas, cronômetro de reels, agendamento), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (chaves, nunca no git), `state/`, `out/`, `videos/`, `logs/` |
+| skills, `engine/channel` (Slack, Telegram, local, ouvinte), `engine/historia` (template e pipeline de vídeo), `engine/tools` (voz, música, lint de legendas, cronômetro de reels, agendamento), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `feedback.md`, `calendar.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (chaves, nunca no git), `state/`, `out/`, `videos/`, `logs/` |
 
 ### Requisitos
 

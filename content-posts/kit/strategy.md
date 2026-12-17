@@ -23,6 +23,8 @@ guardar/enviar → comentar PALABRA → DM iniciado por la persona → prueba gr
 Así funciona · Antes vs. después · 3 cosas que puedes automatizar · Error común · Tutorial · Pregunta.
 
 ## 5. Calendario
+La semana normal. Lo que el equipo acuerde con el vigía para fechas concretas queda en `calendar.json` y manda sobre esta tabla.
+
 | Día | Piezas | Pilar | CTA |
 |---|---|---|---|
 | lun | carrusel + story | educación | enviar |
