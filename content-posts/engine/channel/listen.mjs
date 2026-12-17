@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Oyente en vivo: cuando alguien responde en el hilo de una pieza que espera algo, despierta al vigía.
+// Oyente en vivo: despierta al vigía cuando alguien responde en el hilo de una pieza o un plan abiertos, o escribe
+// suelto en el canal (esto último se apaga con config.json → channel.loose_messages: false).
 // Slack (Socket Mode, SLACK_APP_TOKEN) o Telegram (long polling). En el canal local no hace falta: respondes en el chat.
 // Lo corre schedule.sh al iniciar el equipo. Comando del vigía: config.json → agent.watch_command.
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
-import { HOME, LISTENING } from './lib.mjs';
+import { HOME, openThreads, inboxCursor } from './lib.mjs';
 import { openChannel } from './channel.mjs';
 
 const DEBOUNCE_MS = 20_000;
@@ -16,16 +16,6 @@ if (!ch.listen) { log(`el canal ${type} no necesita oyente`); process.exit(0); }
 const WATCH = config.agent?.watch_command
   || `claude -p "Corre la skill content-watch" --allowedTools "Bash,Read,Write,Edit,Glob,Grep"`;
 
-function listening() {
-  const dir = join(HOME, 'state'); const ids = new Set();
-  if (!existsSync(dir)) return ids;
-  for (const f of readdirSync(dir)) {
-    if (!f.endsWith('.json')) continue;
-    try { const s = JSON.parse(readFileSync(join(dir, f), 'utf8')); if (s.thread_ts && LISTENING.has(s.status)) ids.add(String(s.thread_ts)); } catch {}
-  }
-  return ids;
-}
-
 let timer; let running = false; let again = false;
 function wake() {
   if (running) { again = true; return; }
@@ -34,9 +24,12 @@ function wake() {
   p.on('exit', (code) => { running = false; log(`vigía terminó (${code})`); if (again) { again = false; wake(); } });
 }
 
+const LOOSE = config.channel?.loose_messages !== false;
+if (LOOSE) await inboxCursor(ch);
 log(`escuchando ${type}`);
 await ch.listen(({ thread, text }) => {
-  if (!listening().has(String(thread))) return;
-  log(`respuesta en ${thread}: ${text.slice(0, 60)}`);
+  const open = openThreads().has(String(thread));
+  if (!open && !LOOSE) return;
+  log(`${open ? 'respuesta' : 'mensaje suelto'} en ${thread}: ${text.slice(0, 60)}`);
   clearTimeout(timer); timer = setTimeout(wake, DEBOUNCE_MS);
 });

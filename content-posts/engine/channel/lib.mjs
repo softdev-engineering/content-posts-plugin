@@ -1,4 +1,4 @@
-import { readFileSync, existsSync, mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 
 export const HOME = process.env.CONTENT_HOME || join(process.cwd(), '.content');
@@ -62,4 +62,35 @@ export function writeJson(path, obj) {
   writeFileSync(path, JSON.stringify(obj, null, 1));
 }
 
-export const LISTENING = new Set(['awaiting_choice', 'chosen', 'awaiting_recording', 'producing', 'awaiting_approval', 'approved']);
+// Estados cuyo hilo sigue abierto. plan_draft = un plan de calendario en discusión (state/plan-<inicio>-<fin>.json).
+export const LISTENING = new Set(['awaiting_choice', 'chosen', 'awaiting_recording', 'producing', 'awaiting_approval', 'approved', 'scheduled', 'plan_draft']);
+
+export function loadStates() {
+  const dir = join(HOME, 'state');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((f) => f.endsWith('.json')).flatMap((f) => {
+    try { return [{ name: f.replace(/\.json$/, ''), ...JSON.parse(readFileSync(join(dir, f), 'utf8')) }]; } catch { return []; }
+  });
+}
+
+export const openThreads = () => new Set(loadStates().filter((s) => s.thread_ts && LISTENING.has(s.status)).map((s) => String(s.thread_ts)));
+
+// Mensajes sueltos: los de personas que no son del hilo de una pieza o un plan abiertos. El cursor guarda
+// hasta dónde se atendieron; la primera vez arranca en "ahora" para no contestar el historial del canal.
+const CURSOR = () => join(stateDir(), 'inbox-cursor');
+
+export async function inboxCursor(ch) {
+  if (!existsSync(CURSOR())) writeFileSync(CURSOR(), String(await ch.now()));
+  return readFileSync(CURSOR(), 'utf8').trim();
+}
+
+export function ackInbox(ts) {
+  writeFileSync(CURSOR(), String(ts));
+}
+
+export async function looseMessages(ch, config) {
+  if (!ch.recent || config.channel?.loose_messages === false) return [];
+  const since = await inboxCursor(ch);
+  const open = openThreads();
+  return (await ch.recent({ since })).filter((m) => !m.machine && !open.has(String(m.thread)));
+}

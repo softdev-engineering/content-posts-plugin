@@ -27,7 +27,8 @@
   "channel": {
     "type": "local",
     "id": "C0XXXXXXX (solo slack)",
-    "chat_id": "-100XXXXXXXXXX (solo telegram)"
+    "chat_id": "-100XXXXXXXXXX (solo telegram)",
+    "loose_messages": true
   },
   "calendar": {
     "mon": [
@@ -50,20 +51,14 @@
       "story"
     ]
   },
-  "research_days": {
-    "mon": [
-      "tue",
-      "wed"
-    ],
-    "wed": [
-      "thu"
-    ],
-    "thu": [
-      "fri"
-    ],
-    "fri": [
-      "mon"
-    ]
+  "research_days": [
+    "mon",
+    "wed",
+    "thu",
+    "fri"
+  ],
+  "lead_days": {
+    "default": 1
   },
   "publish": {
     "default_time": "18:00",

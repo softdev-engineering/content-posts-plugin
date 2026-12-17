@@ -1,6 +1,6 @@
 ---
 name: content-watch
-description: Vigía de la máquina de posts (plugin content-posts). Lee las respuestas nuevas en el hilo de cada pieza (Slack, Telegram o canal local) y actúa: registra la opción escogida con sus correcciones, genera 3 opciones nuevas si rechazan todas, atiende la voz (sin voz, otra voz, "la grabo yo" o una nota de voz), registra aprobaciones con su hora, aplica el plazo por defecto y avisa en el hilo cuando llega la hora de publicar. Lo despierta el oyente en vivo (listen.mjs) o una corrida programada; en el canal local, úsala apenas la persona responda en el chat. Si no hay nada nuevo, no hace nada.
+description: Vigía de la máquina de posts (plugin content-posts). Lee las respuestas nuevas en el hilo de cada pieza (Slack, Telegram o canal local) y actúa: registra la opción escogida con sus correcciones, genera 3 opciones nuevas si rechazan todas, atiende la voz (sin voz, otra voz, "la grabo yo" o una nota de voz), registra aprobaciones con su hora, aplica el plazo por defecto y avisa en el hilo cuando llega la hora de publicar. También conversa con cualquiera que escriba suelto en el canal, planea con el equipo el calendario de publicaciones (un día, una semana, un mes) y aprende de cada corrección en feedback.md. Úsala cuando digan "planeemos la próxima semana", "¿qué sale mañana?", "el viernes no publiquemos" o "mueve el reel al jueves". Lo despierta el oyente en vivo (listen.mjs) o una corrida programada; en el canal local, úsala apenas la persona responda en el chat. Si no hay nada nuevo, no hace nada.
 ---
 
 # Vigía de hilos
@@ -13,6 +13,7 @@ Todo pasa por `CONTENT_HOME=HOME node ENGINE/channel/channel.mjs` (el tipo sale 
 - Escribir: texto en un archivo temporal y `channel.mjs post --thread <thread_ts> --text-file <archivo>` (imprime el id).
 - Subir un archivo: `channel.mjs upload --thread <thread_ts> --file <ruta> --comment "<texto>"`.
 - Leer: `channel.mjs thread --thread <thread_ts> --since <last_seen_ts>`: una línea JSON por mensaje (`ts`, `machine`, `text`, `files`). Solo cuentan los de `machine: false`.
+- Mensajes sueltos (los que no son del hilo de una pieza o un plan abiertos): `channel.mjs inbox` (una línea JSON por mensaje, con `thread`); cuando los atiendas, `channel.mjs inbox --done <ts del último>`.
 - Bajar un archivo (nota de voz): `channel.mjs download --file-id <id> --out <ruta>`.
 - **Canal local:** la persona responde en el chat de Claude Code. Antes de correr esta skill, registra su respuesta en el hilo que corresponda con `channel.mjs reply --thread <thread_ts> --text "<lo que dijo>"` (o `--file <ruta>` si pasó un audio), y muéstrale en el chat lo que publiques.
 - Formato: `*negrita*` y `_cursiva_` funcionan en Slack y Telegram; nada más elaborado.
@@ -20,7 +21,9 @@ Si el canal falla dos veces, termina sin cambiar el estado.
 
 ## Paso 1. Qué hilos mirar
 
-Cada `HOME/state/<prod_date>-<pieza>.json` es UN hilo de UNA pieza; lo que se dice en uno no se aplica a otro. Atiende los que tienen `thread_ts` y `status` en: `awaiting_choice` (paso 3), `chosen` / `awaiting_recording` / `producing` (paso 4), `awaiting_approval` / `approved` / `scheduled` (paso 5). Después, siempre, el paso 6 (plazos y horas de publicar).
+`HOME/feedback.md` (lo que el equipo ya enseñó; si no existe, cópialo de `ENGINE/kit/feedback.md`) se lee siempre que vayas a corregir, regenerar, planear o responder sobre el contenido.
+
+Cada `HOME/state/<prod_date>-<pieza>.json` es UN hilo de UNA pieza; lo que se dice en uno no se aplica a otro. Atiende los que tienen `thread_ts` y `status` en: `awaiting_choice` (paso 3), `chosen` / `awaiting_recording` / `producing` (paso 4), `awaiting_approval` / `approved` / `scheduled` (paso 5), `plan_draft` (un plan de calendario, paso 7). Después, siempre, el paso 6 (plazos y horas de publicar) y el paso 7 (mensajes sueltos y calendario); al cerrar cada hilo, el paso 8 (aprender).
 
 ## Paso 2. Leer solo lo nuevo
 
@@ -52,7 +55,7 @@ Los tres modos de `content-reel` §3; por defecto la voz de `config.json → voi
 
 Con `awaiting_approval`, clasifica:
 - **Aprobación** ("aprobado", "dale", "publícala", 👍), con hora o sin ella ("aprobado, 6 pm", "mañana a las 9") y música ("música 2", "sin música"):
-  1. `publish.at` en la zona horaria de `config.json` (`YYYY-MM-DD HH:MM`): la hora pedida, o el `prod_date` a `publish.default_time`; si ya pasó, la próxima a esa hora. "Mediodía" = 12:00, "en la tarde" = 15:00, "en la noche" = 19:00.
+  1. `publish.at` en la zona horaria de `config.json` (`YYYY-MM-DD HH:MM`): la hora pedida; si no, el `prod_date` a la `publish_time` del estado (la acordada en el calendario) o a `publish.default_time`; si ya pasó, la próxima a esa hora. "Mediodía" = 12:00, "en la tarde" = 15:00, "en la noche" = 19:00.
   2. `status: "approved"`, `publish.music`, `publish.approved_ts`.
   3. Responde "Aprobado. Te aviso aquí el <día> a las <hora> para publicarla." (esta versión no publica sola en Instagram).
 - **Cambios:** agrégalos a `corrections`, `status: "chosen"` y di que se corrigen en la próxima producción.
@@ -62,8 +65,32 @@ Con `approved` o `scheduled`: "reprograma a <hora>" cambia `publish.at`; "cancel
 ## Paso 6. Plazos y horas (siempre, aunque no haya mensajes)
 
 Hora actual en la zona de `config.json`.
-- **Plazo de aprobación:** un estado del `prod_date` de hoy en `awaiting_approval` cuando ya pasó `publish.auto_publish_hour` queda aprobado por plazo: `status: "approved"`, `publish.auto: true`, `publish.at` = ahora, música 1. Escribe "Nadie la aprobó antes de las <hora>: queda aprobada con la música 1."
-- **Hora de publicar:** un estado `approved` con `publish.at` ya alcanzado: sube al hilo el archivo final (`delivered`), el caption completo y la portada, con "Hora de publicar: súbela a Instagram con este caption. Responde *publicada* cuando quede." Pon `status: "scheduled"`, `publish.reminded_at`. No lo repitas si ya existe `reminded_at`.
+- **Plazo de aprobación:** un estado del `prod_date` de hoy en `awaiting_approval` cuando ya pasó `publish.auto_publish_hour` queda aprobado por plazo: `status: "approved"`, `publish.auto: true`, `publish.at` = la `publish_time` del estado si todavía no llega, o ahora, música 1. Escribe "Nadie la aprobó antes de las <hora>: queda aprobada con la música 1."
+- **Hora de publicar:** un estado `approved` con `publish.at` ya alcanzado: sube al hilo el archivo final (`delivered`), el caption completo y la portada. **La música escogida va dentro del archivo:** si `publish.music` no es la `music_baked`, primero móntala sobre la versión sin música (video: `ENGINE/tools/music.sh mix <pieza>-sin-musica.mp4 <mp3> <pieza>.mp4 <start_s>`, con `--voz` si lleva voz; carrusel: `ENGINE/tools/music.sh carrusel <dir> <mp3> <start_s>`). En un carrusel sube las láminas en video de `con-musica/`, en orden, y agrega: "Súbelas en este orden: cada lámina trae su tramo de la canción. Si prefieres fotos, usa los PNG y ponle la música desde la app de Instagram." Si pidieron sin música, sube los PNG. Cierra con "Hora de publicar: súbela a Instagram con este caption. Responde *publicada* cuando quede." Pon `status: "scheduled"`, `publish.reminded_at`. No lo repitas si ya existe `reminded_at`.
+
+## Paso 7. Mensajes sueltos y calendario
+
+`channel.mjs inbox` trae lo que escribieron sin responder a una pieza. Contesta en su hilo (`post --thread <thread>`), corto, una sola respuesta por hilo, y luego `inbox --done <ts>`. Si hablan entre ellos y no te piden nada, no contestes, pero dalo por atendido. En el canal local la persona lo dice en el chat: atiéndelo igual y contesta ahí.
+- **Pregunta** ("¿qué sale mañana?", "¿cómo va el reel?"): contéstala con los estados, el calendario, `published.md` y `analytics.md`. Sin inventar cifras.
+- **Elección o corrección de una pieza** ("la story de mañana, la 2"): si es claro cuál, aplícala como si la hubieran escrito en su hilo (pasos 3 y 4). Si caben varias, pregunta.
+- **Aprobar, publicar o cancelar** suelto no vale: di cuál pieza espera y que se aprueba en su hilo.
+- **Idea nueva:** a `HOME/team-ideas.md` con la fecha; si es para un día concreto, además como `theme` de esa pieza en el calendario.
+- **Regla general** ("de ahora en adelante…"): paso 8, y confirma en una línea qué cambia.
+- **Calendario:** lo que sigue. Cualquiera del canal puede pedirlo.
+
+El calendario se maneja SOLO con `CONTENT_HOME=HOME python3 ENGINE/tools/content-calendar.py` (nunca edites `calendar.json` a mano). Un día acordado manda; los demás siguen la semana normal de `config.json`. Planear no produce nada por adelantado: la investigación y la producción siguen día a día y toman de ahí qué sale.
+- **Ver:** `show [DESDE] [HASTA]`, y di qué días ya tienen hilo.
+- **Ajuste suelto** ("el viernes no publiquemos", "mueve el reel del 23 al 24", "agrega una story el sábado a las 10"): `set <fecha> <archivo.json>` con TODAS las piezas de ese día (`[]` = no se publica), o `reset <fecha>` para volver a la semana normal. Queda acordado: contesta cómo quedó.
+- **Plan de un periodo** ("planeemos enero", "armemos la próxima semana con más reels"):
+  1. Borrador con `strategy.md`, `feedback.md`, `analytics.md`, `team-ideas.md`, `pains.md` y lo que pidieron. Por día: piezas, `time`, `pillar`, `niche` y un `theme` corto (un dolor o una dirección; las 3 opciones salen después, en la investigación). Una sola pieza de venta por semana, nichos alternados, sin repetir tema en 14 días y máximo 2 piezas por día salvo que pidan más.
+  2. Publícalo en el hilo del pedido: un resumen (piezas por formato, pilares, nichos) y la lista por día. Guarda primero el plan (punto 3) y saca los totales contando ese JSON con un comando, nunca a ojo. Cierra con "Ajusten lo que quieran aquí (día, formato, hora o tema). Cuando esté, respondan *aprobado* y queda en el calendario." Avisa si hay festivos en el rango.
+  3. Guarda `HOME/state/plan-<inicio>-<fin>.json`: `{"kind": "plan", "status": "plan_draft", "thread_ts", "last_seen_ts", "requested_by", "range": [inicio, fin], "days": {"<fecha>": [piezas]}}`.
+  4. Con respuestas nuevas en un `plan_draft`: si piden cambios, aplícalos a `days` y publica SOLO los días que cambiaron; si lo aprueban, `apply <archivo>` con `{"plan", "agreed_by", "days"}`, `status: "plan_agreed"` y "Quedó en el calendario: <n> piezas del <inicio> al <fin>."; si lo descartan, `plan_discarded`.
+- **Choques con lo que ya está en marcha:** si quitas o mueves una pieza que ya tiene estado, mira su `status`. `approved`, `scheduled` o `published`: no la toques y dilo (se reprograma en su hilo). Cualquier otro: `status: "done"`, `cancelled_by: "calendario"` y avisa en su hilo. Si agregas una pieza cuyo turno de investigación ya pasó, sigue `content-research` para ella ahora mismo.
+
+## Paso 8. Aprender de lo que dice el equipo
+
+Al terminar con cada hilo, pregúntate si lo que dijeron sirve para las próximas piezas: correcciones al escoger, el motivo de un rechazo, cambios al aprobar, voz o música rechazada, reglas generales. Si sí, escríbelo en `HOME/feedback.md` con el formato de ese archivo: regla en positivo y accionable, a qué aplica, la pieza y una cita corta, sin nombres de personas. Sube `visto` si ya existía y reemplaza la que contradiga. Un cambio puntual o una aprobación sin cambios no es lección. No anuncies cada lección; solo confirma las reglas generales.
 
 ## Si algo falla
 

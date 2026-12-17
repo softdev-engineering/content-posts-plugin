@@ -71,7 +71,14 @@ export function createTelegram({ config, env }) {
     } finally { rmdirSync(LOCK); }
   }
 
+  const pull = () => sync().catch((e) => { if (e.code !== 409) throw e; });
+
   return {
+    async now() { await pull(); return readJsonl(LOG).reduce((max, m) => Math.max(max, Number(m.ts)), 0); },
+    async recent({ since }) {
+      await pull();
+      return readJsonl(LOG).filter((m) => Number(m.ts) > Number(since)).map(({ root, ...m }) => ({ thread: String(root), ...m }));
+    },
     async post({ text, thread }) {
       const m = await send('sendMessage', { chat_id: chat, text, ...(thread && { reply_to_message_id: thread, allow_sending_without_reply: true }), link_preview_options: { is_disabled: true } });
       remember(m.message_id, thread || String(m.message_id), { ts: String(m.message_id), machine: true, text, files: [] });
@@ -86,7 +93,7 @@ export function createTelegram({ config, env }) {
       return String(m.message_id);
     },
     async thread({ thread, since }) {
-      await sync().catch((e) => { if (e.code !== 409) throw e; });
+      await pull();
       return readJsonl(LOG).filter((m) => String(m.root) === String(thread) && (!since || Number(m.ts) > Number(since))).map(({ root, ...m }) => m);
     },
     async download({ fileId, out }) {

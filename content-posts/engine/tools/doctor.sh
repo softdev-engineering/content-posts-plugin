@@ -70,6 +70,9 @@ N=$(crontab -l 2>/dev/null | grep -cF "$TAG" || true)
 if [ "$TYPE" = local ]; then [ "$N" -gt 0 ] && ok "programación: $N corridas" || ok "programación: no hace falta en local"
 else [ "$N" -gt 0 ] && ok "programación: $N corridas en crontab" || warn "sin programación: corre schedule.sh install o nadie investiga ni produce solo"; fi
 
+if [ "$N" -gt 0 ] && ! crontab -l 2>/dev/null | grep -F "$TAG" | grep -q content-calendar; then warn "la programación es de una versión anterior y no sigue el calendario acordado: corre schedule.sh install"; fi
+SHOW=$(python3 "$ENGINE/tools/content-calendar.py" show 2>&1) && ok "calendario: $(echo "$SHOW" | grep -c '(acordado)') día(s) acordados en las próximas 2 semanas, el resto sigue la semana normal" || bad "calendario: $(echo "$SHOW" | tail -1)"
+
 NODEV=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
 [ "$NODEV" -ge 20 ] && ok "node $(node -v)" || bad "node ≥ 20 (tienes $(node -v 2>/dev/null || echo ninguno))"
 command -v ffmpeg >/dev/null && ok "ffmpeg" || bad "falta ffmpeg (brew install ffmpeg / apt install ffmpeg)"

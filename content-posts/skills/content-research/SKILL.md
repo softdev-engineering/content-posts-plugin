@@ -7,7 +7,7 @@ description: Investigación de la máquina de posts (plugin content-posts). Busc
 
 `ENGINE` = dos carpetas arriba de esta skill. `HOME` = `$CONTENT_HOME` o `.content/` del proyecto. Si falta `HOME/config.json`, corre primero `content-setup`. Escribe en el idioma y el tratamiento de `brand.md`.
 
-**Lee completos antes de empezar:** `HOME/strategy.md` (manda sobre todo salvo las reglas de veracidad), `HOME/brand.md`, `HOME/pains.md`, `HOME/demos.md`, `HOME/LEARNINGS.md`, `HOME/published.md` (créalo vacío si no existe) y, si existen, `HOME/analytics.md` y `HOME/team-ideas.md`.
+**Lee completos antes de empezar:** `HOME/strategy.md` (manda sobre todo salvo las reglas de veracidad), `HOME/brand.md`, `HOME/pains.md`, `HOME/demos.md`, `HOME/feedback.md` (lo que el equipo ya enseñó: cada lección vigente que aplique a investigación se cumple en las 3 opciones; si no existe, cópialo de `ENGINE/kit/feedback.md`), `HOME/LEARNINGS.md`, `HOME/published.md` (créalo vacío si no existe) y, si existen, `HOME/analytics.md` y `HOME/team-ideas.md`.
 
 ## El canal (Slack, Telegram o local)
 
@@ -29,7 +29,7 @@ Si el canal falla dos veces, guarda el estado con `"thread_ts": null` y el conte
 
 ## Paso 0. Qué fechas y piezas
 
-`config.json → research_days` dice qué días de producción investiga la corrida de hoy y `calendar` qué piezas lleva cada día. Si te llaman a mano con una fecha, usa esa. **Cada pieza lleva su propio hilo, su propio estado y sus 3 opciones.** Si ya existe `HOME/state/<PROD>-<PIEZA>.json`, esa pieza no se vuelve a investigar. El pilar y el CTA de cada día salen de la tabla de calendario de `strategy.md`; solo la pieza de venta de la semana pide la prueba o la compra.
+`CONTENT_HOME=HOME python3 ENGINE/tools/content-calendar.py` `due` lista las piezas que tocan hoy (`date`, `piece` y, si el equipo las acordó, `time`, `pillar`, `niche`, `theme`, `note`). Si sale vacío, no hay nada que investigar: termina. Si te llaman a mano con una fecha, usa `content-calendar.py pieces <fecha>`. Un `theme`, `niche` o `pillar` acordado es obligatorio en las 3 opciones (si el tema no tiene dolor con fuente, búscala primero; si no aparece, dilo en el hilo y propón lo más cercano). **Cada pieza lleva su propio hilo, su propio estado y sus 3 opciones.** Si ya existe `HOME/state/<PROD>-<PIEZA>.json`, esa pieza no se vuelve a investigar. Sin pilar acordado, el pilar y el CTA de cada día salen de la tabla de calendario de `strategy.md`; solo la pieza de venta de la semana pide la prueba o la compra.
 
 ## Paso 1. Señales
 
@@ -54,7 +54,7 @@ Con al menos dos nichos distintos si hay material para ambos, cada una con un do
 ## Paso 3. Publicar en el canal
 
 Un hilo por pieza (carrusel, reel/reel-demo, story):
-1. Mensaje principal: `<Pieza> del <día> <PROD>: 3 opciones` + una línea por opción (`1. [<nicho>] <hook> · <dolor>`) + "Responde en este hilo con el número y tus correcciones." En reel/reel-demo/story con movimiento agrega: "Sale completo con voz y música. Si nadie escoge, a las <auto_choice_hour> del <PROD> produzco la opción 1. *sin voz* lo deja solo con música y textos; *la grabo yo* espera tu audio (si no llega a tiempo, sale con la voz por defecto)."
+1. Mensaje principal: `<Pieza> del <día> <PROD>[ a las <time>]: 3 opciones` + una línea por opción (`1. [<nicho>] <hook> · <dolor>`) + "Responde en este hilo con el número y tus correcciones." En reel/reel-demo/story con movimiento agrega: "Sale completo con voz y música. Si nadie escoge, a las <auto_choice_hour> del <PROD> produzco la opción 1. *sin voz* lo deja solo con música y textos; *la grabo yo* espera tu audio (si no llega a tiempo, sale con la voz por defecto)."
 2. En el hilo, un mensaje por opción con todo el detalle.
 3. En el primer hilo de la corrida, un mensaje con las señales y sus fuentes.
 
@@ -63,6 +63,7 @@ Un hilo por pieza (carrusel, reel/reel-demo, story):
 `HOME/state/<PROD>-<PIEZA>.json`:
 ```json
 { "prod_date": "<PROD>", "piece": "<carrusel|reel|reel-demo|story>", "research_date": "<HOY>",
+  "publish_time": "<time acordado, o null>", "plan": "<id del plan, o null>",
   "channel": "<config.channel.type>", "thread_ts": "<ts>", "status": "awaiting_choice",
   "last_seen_ts": "<ts del último mensaje>", "regen_count": 0, "rejected": [],
   "options": [ { "n": 1, "format": "<pieza>", "niche": "<id>", "pain": "<id>", "hook": "...", "demo": "...",
