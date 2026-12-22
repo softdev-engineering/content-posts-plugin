@@ -38,6 +38,11 @@ import re
 import sys
 import unicodedata
 
+try:
+    from home import LANG
+except SystemExit:   # sin .content: español
+    LANG = "es"
+
 PPM = 170                 # palabras por minuto, español conversacional
 HOOK_MAX = 3.0            # segundos
 BEAT_MAX = 4.0            # segundos en una sola frase
@@ -45,7 +50,7 @@ ABSTRACT_RUN = 3          # frases seguidas sin nada concreto
 TARGET_MIN, TARGET_MAX = 25.0, 40.0   # rango de la skill de investigación
 
 LETTER = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ"
-WORD_RE = re.compile(rf"[{LETTER}0-9$%]+(?:[.,][0-9]+)*")
+WORD_RE = re.compile(rf"[{LETTER}0-9$%]+(?:[.,][0-9]+)*(?:['’][{LETTER}]+)*")
 NUMBERING_RE = re.compile(r"^\s*(?:\d+[.)]|[-*•])\s+")
 DIGIT_RE = re.compile(r"\$\s?\d|\d")
 ACRONYM_RE = re.compile(r"\b[A-ZÁÉÍÓÚÑ]{2,}\b")
@@ -62,6 +67,20 @@ el la los las un una unos unas y o pero si de del al a en con por para que
 qué es son fue era ser está están esto esta este eso esa ese lo le les se te
 tu tú tus mi mis me nos su sus ya no sí muy más mas hay como cómo cuando
 también solo sólo ahí aquí así entonces o sea mira bueno todo toda todos
+""".split())
+
+if LANG == "en":
+    NUMBER_WORDS = set("""
+two three four five six seven eight nine ten eleven twelve thirteen fourteen
+fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty
+seventy eighty ninety hundred hundreds thousand thousands million millions half double triple
+""".split())
+    STOPWORDS = set("""
+the a an and or but if of to in on at for with by from that this these those it
+its is are was were be been you your yours we our us they their them he she his
+her not no yes so as how when what which who just also only very more most
+have has had do does did can will would could then than there here all
+you're you'll it's we'll don't can't doesn't
 """.split())
 
 

@@ -5,6 +5,8 @@ description: Producción de la máquina de posts (plugin content-posts). Lee en 
 
 # Producción de contenido
 
+**Idioma:** todo lo que lee el público o el equipo sale en `config.json → language` (sin dato, español). Si es `en`, lee antes `ENGINE/lang/en.md` y usa sus frases en lugar de las de esta skill.
+
 `ENGINE` = dos carpetas arriba de esta skill. `HOME` = `$CONTENT_HOME` o `.content/`. Idioma y tratamiento de `brand.md`. El canal siempre con `CONTENT_HOME=HOME node ENGINE/channel/channel.mjs` (Slack, Telegram o local) (ver `content-research`), nunca con un conector que escriba como una persona.
 
 **Lee completos:** `HOME/strategy.md`, `HOME/brand.md`, `HOME/feedback.md` (cada lección vigente que aplique a producción y a esta pieza se cumple y se revisa en el QA), `HOME/LEARNINGS.md`, `HOME/demos.md`, `HOME/music-style.md`. Para videos, además la skill `content-reel` completa.

@@ -221,6 +221,10 @@ python3 ENGINE/tools/content-calendar.py show                     # agreed calen
 | Narrator | third person, a named character | second person, talks to your customer |
 | Closing | "Comment WORD and I'll show you…" | "Reply WORD and I'll show you…" (stories can't be saved or commented) |
 
+### Content language
+
+`config.json → language` sets the language of everything your audience and your team read: scripts, on-screen text, captions and channel messages. `es` (default) and `en` are supported. In English there is no preset voice yet: videos come out with music and subtitles, or with your own recording. After changing the engine, run `python3 content-posts/engine/tools/test_idioma.py`.
+
 ### Engine vs. brand
 
 | In the plugin (same for everyone) | In each project's `.content/` |
@@ -454,6 +458,10 @@ python3 ENGINE/tools/content-calendar.py show                     # calendario a
 | Narrador | tercera persona, un personaje con nombre | segunda persona, le habla a tu cliente |
 | Cierre | "Comenta PALABRA y te muestro…" | "Respóndeme PALABRA y te muestro…" (las stories no se guardan ni se comentan) |
 
+### Idioma del contenido
+
+`config.json → language` define el idioma de todo lo que leen tu público y tu equipo: guiones, pantalla, captions y mensajes del canal. Funciona con `es` (por defecto) y `en`. En inglés todavía no hay voz predefinida: los videos salen con música y subtítulos, o con tu grabación. Si cambias el motor, corre `python3 content-posts/engine/tools/test_idioma.py`.
+
 ### Motor vs. marca
 
 | En el plugin (igual para todos) | En `.content/` de cada proyecto |
@@ -686,6 +694,10 @@ python3 ENGINE/tools/content-calendar.py show                     # calendário 
 | Duração | 30 a 40 s | 12 a 20 s |
 | Narrador | terceira pessoa, um personagem com nome | segunda pessoa, fala com o seu cliente |
 | Fechamento | "Comente PALAVRA e eu te mostro…" | "Me responda PALAVRA e eu te mostro…" (stories não podem ser salvos nem comentados) |
+
+### Idioma do conteúdo
+
+`config.json → language` define o idioma de tudo o que seu público e sua equipe leem: roteiros, tela, legendas e mensagens do canal. Funciona com `es` (padrão) e `en`. Em inglês ainda não há voz predefinida: os vídeos saem com música e legendas, ou com a sua gravação. Se mudar o motor, rode `python3 content-posts/engine/tools/test_idioma.py`.
 
 ### Motor vs. marca
 

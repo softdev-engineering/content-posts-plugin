@@ -52,7 +52,7 @@ EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF☀-➿←-⇿]")
 INVISIBLE_RE = re.compile(r"[​-‍⁠﻿]")
 DASH_RE = re.compile(r"[—–]")
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-from home import CONFIG
+from home import CONFIG, LANG
 BRAND = CONFIG.get("brand_name", "")
 class _Brand:
     def findall(self, text):
@@ -77,6 +77,18 @@ ASKS = [
     (re.compile(r"(?i)\bcuéntanos\b|\bresponde\b|\b¿(?:cuál|qué) (?:prefieres|harías|usas)\b"), "responder"),
 ]
 TRIAL_RE = re.compile(r"(?i)\bprueba (?:gratis|gratuita)\b|\b\d+ días gratis\b|\bpruébalo gratis\b")
+if LANG == "en":
+    GREETING_RE = re.compile(r"(?i)^\s*(?:hi|hello|hey|welcome|good (?:morning|afternoon|evening)|what['’]s up)\b")
+    ASKS = [
+        (re.compile(r"(?i)\bsave (?:this|these|it|for later)\b"), "guardar"),
+        (re.compile(r"(?i)\b(?:send|share|forward) (?:this|these|it|with|to)\b|\btag (?:a|someone)\b"), "enviar"),
+        (re.compile(r"(?i)\bcomment\b"), "comentar"),
+        (re.compile(r"(?i)\bfollow (?:us|me|along|@)"), "seguir"),
+        (re.compile(r"(?i)\b(?:dm|message) (?:us|me)\b|\bsend (?:us|me) a (?:dm|message)\b"), "dm"),
+        (re.compile(r"(?i)\blink in (?:our |my |the )?bio\b"), "link en bio"),
+        (re.compile(r"(?i)\breply\b|\btell us\b|\bwhich (?:one )?(?:do|would) you\b"), "responder"),
+    ]
+    TRIAL_RE = re.compile(r"(?i)\bfree trial\b|\b\d+[- ]days? (?:free|trial)\b|\btry it (?:for )?free\b")
 FILLER_TAGS = {"#viral", "#fyp", "#parati", "#foryou", "#explore", "#explorepage", "#explorar",
                "#trending", "#tendencia", "#instagood", "#love", "#follow", "#reels",
                "#reelsinstagram", "#viralreels", "#instadaily", "#likeforlike"}

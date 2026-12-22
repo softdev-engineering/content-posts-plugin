@@ -5,6 +5,7 @@ HOME = pathlib.Path(os.environ.get("CONTENT_HOME") or pathlib.Path.cwd() / ".con
 if not (HOME / "config.json").exists():
     sys.exit(f"No encuentro {HOME}/config.json: corre la skill content-setup o define CONTENT_HOME")
 CONFIG = json.loads((HOME / "config.json").read_text())
+LANG = (CONFIG.get("language") or "es").lower()[:2]
 
 
 def env(name=".env"):

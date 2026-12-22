@@ -5,6 +5,8 @@ description: Formato único de los videos verticales de la máquina de posts (pl
 
 # Videos: formato historia
 
+**Idioma:** todo lo que lee el público o el equipo sale en `config.json → language` (sin dato, español). Si es `en`, lee antes `ENGINE/lang/en.md` y usa sus frases en lugar de las de esta skill.
+
 `ENGINE` = dos carpetas arriba de esta skill. `HOME` = `$CONTENT_HOME` o `.content/`. Plantilla y pipeline en `ENGINE/historia/`; ejemplo completo en `ENGINE/historia/ejemplo/` (cópialo, no lo reinventes). Marca, colores, logo y pronunciación salen de `HOME/config.json`, `HOME/brand/` y `HOME/pronunciation.json`.
 
 Requisitos: `ffmpeg`, `node` ≥ 20 (`npx hyperframes` para lint, snapshot, check, render y Whisper), y para la voz `HOME/.venv` con `azure-cognitiveservices-speech` + `AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION` en `HOME/.env` (ver `content-setup`).
@@ -85,7 +87,7 @@ ENGINE/historia/hacer.sh <carpeta> armar
 MUSICA=<mp3 ⭐> ENGINE/historia/hacer.sh <carpeta> render
 ENGINE/historia/hacer.sh <carpeta> portada
 ```
-- `armar`: lint 0 errores, hojas de contacto en `snaps/contact-sheet*.jpg` (léelas: objeto tapado, cosas antes de su frase, escenas vacías, la palabra del cierre completa) y check 0 hallazgos.
+- `armar`: lint 0 errores, hojas de contacto en `snaps/contact-sheet*.jpg` (léelas: objeto tapado, cosas antes de su frase, escenas vacías, la palabra del cierre completa) y check sin errores (se detiene si hay alguno; los avisos se miran).
 - Revisa `assets/voz/voice.json`: 0,18 a 0,75 s por palabra en cada frase. Si no, `alinear.py` + `anclar.py` otra vez sobre el mismo audio y vuelve a armar.
 - `render`: `historia-<slug>.mp4` (voz + música a 0,14, -16 LUFS) y `historia-<slug>-sin-musica.mp4` (para cambiar de música sin re-renderizar). `MUSICA` es obligatoria salvo `SIN_MUSICA=1`.
 - Después del render: 8 fotogramas del mp4 y uno en cada `S[i] + 0.1`. Ninguno con dos escenas encimadas ni rótulos cortados; si pasa, saca antes el objeto que sale.

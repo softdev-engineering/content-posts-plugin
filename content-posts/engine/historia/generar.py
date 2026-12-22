@@ -63,13 +63,13 @@ for n, (i, j, t0) in enumerate(seq):
     word_js.append(f"tl.fromTo('#c{i}_{j}', {{opacity: 0, y: 14}}, {{opacity: 1, y: 0, duration: .18, ease: 'power2.out', immediateRender: false}}, {max(0, t0 - .1):.3f});")
     for k in CH[i][j]:
         word_js.append(f"tl.fromTo('#w{i}_{k}', {{opacity: .4}}, {{opacity: 1, duration: .1, immediateRender: false}}, {W[i][k]:.3f});")
-    end = seq[n + 1][2] - .12 if n + 1 < len(seq) else LINES[-1]["start"] - .1
+    end = max(seq[n + 1][2] - .2, t0 + .08) if n + 1 < len(seq) else LINES[-1]["start"] - .1
     word_js.append(f"tl.to('#c{i}_{j}', {{opacity: 0, duration: .1}}, {end:.3f});")
 
 S = [round(l["start"], 3) for l in LINES]
 CNT = f'{META["n"]} / {META.get("total", 10)}' if META.get("n") else ""
 doc = f"""<!doctype html>
-<html lang="es">
+<html lang="{BRAND.get("language") or "es"}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=1080, height=1920" />
