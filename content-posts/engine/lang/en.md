@@ -23,6 +23,7 @@ Las skills traen las frases en español. Con `language: "en"`, todo lo que lee e
 Las voces de TTS son solo en español. En inglés:
 - Por defecto, `hacer.sh <carpeta> muda` (música y subtítulos), con `voice: "none"`.
 - "I'll record it" o una nota de voz: `hacer.sh <carpeta> grabada <audio>`.
+- Si la grabación no llega a tiempo, produce con `muda` y dilo en el hilo. Aquí no aplica la regla de `content-reel` y `content-production` de volver a la voz por defecto: `hacer.sh voz` se detiene en inglés.
 - "another voice": responde "There's no English voice yet. You can record it yourself, or it goes out with music and subtitles."
 
 ## Lo que responde el equipo

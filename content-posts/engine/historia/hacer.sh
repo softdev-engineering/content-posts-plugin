@@ -20,7 +20,7 @@ cp -n "$B"/assets/logos/* "$D/assets/logos/" 2>/dev/null || true
 [ -f "$D/estilo.css" ] || cp "$B/estilo.css" "$D/"
 case "$2" in
   voz)
-    [[ "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('language') or 'es')" "$CONTENT_HOME/config.json")" == es* ]] || { echo "las voces de TTS son solo en español: usa muda (música y subtítulos) o grabada <audio>" >&2; exit 2; }
+    [[ "$(python3 -c "import json,sys;print((json.load(open(sys.argv[1])).get('language') or 'es').lower())" "$CONTENT_HOME/config.json")" == es* ]] || { echo "las voces de TTS son solo en español: usa muda (música y subtítulos) o grabada <audio>" >&2; exit 2; }
     mkdir -p "$D/assets/voz"
     VOZ_SENTENCE_MS=${VOZ_SENTENCE_MS:-650} VOZ_COMMA_MS=${VOZ_COMMA_MS:-250} "$CONTENT_HOME/.venv/bin/python" "$ENGINE/tools/voz-natural.py" "$D/guion.json" "$D/assets/voz" ${VOZ:-$(python3 -c "import json;print(json.load(open('$CONTENT_HOME/config.json')).get('voice','valeria'))")} ${RATE:--8%} 3 | tail -1
     cp "$D/assets/voz/narration.mp3" "$D/assets/voz/narracion.mp3"

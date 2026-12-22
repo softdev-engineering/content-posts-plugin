@@ -80,8 +80,8 @@ TRIAL_RE = re.compile(r"(?i)\bprueba (?:gratis|gratuita)\b|\b\d+ días gratis\b|
 if LANG == "en":
     GREETING_RE = re.compile(r"(?i)^\s*(?:hi|hello|hey|welcome|good (?:morning|afternoon|evening)|what['’]s up)\b")
     ASKS = [
-        (re.compile(r"(?i)\bsave (?:this|it|for later)\b"), "guardar"),
-        (re.compile(r"(?i)\b(?:send|share|forward) (?:this|it)\b|\btag (?:a|someone)\b"), "enviar"),
+        (re.compile(r"(?i)\bsave (?:this|these|it|for later)\b"), "guardar"),
+        (re.compile(r"(?i)\b(?:send|share|forward) (?:this|these|it|with|to)\b|\btag (?:a|someone)\b"), "enviar"),
         (re.compile(r"(?i)\bcomment\b"), "comentar"),
         (re.compile(r"(?i)\bfollow (?:us|me|along|@)"), "seguir"),
         (re.compile(r"(?i)\b(?:dm|message) (?:us|me)\b|\bsend (?:us|me) a (?:dm|message)\b"), "dm"),

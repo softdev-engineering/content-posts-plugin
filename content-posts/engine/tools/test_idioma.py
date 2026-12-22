@@ -26,7 +26,8 @@ for lang in (None, "es"):
     assert status(run("caption-lint.py", lang, "Haz tu prueba gratis"), "VENTA") == "CORREGIR"
     assert run("reel-beats.py", lang, "Perdiste veinte reservas")["beats"][0]["concrete"] == 1
 
-for ask, name in {"Save this for later.": "guardar", "Send it to a friend.": "enviar", "Comment WORD below.": "comentar",
+for ask, name in {"Save this for later.": "guardar", "Save these tips.": "guardar", "Share with a friend.": "enviar",
+                  "Send it to a friend.": "enviar", "Comment WORD below.": "comentar",
                   "Follow us for more.": "seguir", "DM us today.": "dm", "Link in bio.": "link en bio",
                   "Reply WORD and we'll show you.": "responder"}.items():
     assert run("caption-lint.py", "en", ask)["asks"] == [name], ask
