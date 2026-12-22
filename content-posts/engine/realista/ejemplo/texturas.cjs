@@ -1,5 +1,6 @@
 const {ROSA,INK,foto,marca,buscador,tarjeta,ficha,chulo,cerrar}=require(process.env.REALISTA+'/tex.cjs');
-const q='peluquería canina en Cali';
+// escena3d.py cuenta las letras: si cambias el largo de q, cambia ahí el 31 y el 22
+const q='peluquería canina en Cartagena';
 (async()=>{
  for(let k=8;k<=q.length;k++)await foto(buscador(q.slice(0,k),{letra:k>8?q[k-1].toLowerCase():''}),`t${String(k).padStart(2,'0')}.png`);
  await foto(buscador(q,{letra:'>'}),'t31.png');
