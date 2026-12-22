@@ -29,7 +29,9 @@ Si el canal falla dos veces, guarda el estado con `"thread_ts": null` y el conte
 
 ## Paso 0. Qué fechas y piezas
 
-`CONTENT_HOME=HOME python3 ENGINE/tools/content-calendar.py` `due` lista las piezas que tocan hoy (`date`, `piece` y, si el equipo las acordó, `time`, `pillar`, `niche`, `theme`, `note`). Si sale vacío, no hay nada que investigar: termina. Si te llaman a mano con una fecha, usa `content-calendar.py pieces <fecha>`. Un `theme`, `niche` o `pillar` acordado es obligatorio en las 3 opciones (si el tema no tiene dolor con fuente, búscala primero; si no aparece, dilo en el hilo y propón lo más cercano). **Cada pieza lleva su propio hilo, su propio estado y sus 3 opciones.** Si ya existe `HOME/state/<PROD>-<PIEZA>.json`, esa pieza no se vuelve a investigar. Sin pilar acordado, el pilar y el CTA de cada día salen de la tabla de calendario de `strategy.md`; solo la pieza de venta de la semana pide la prueba o la compra.
+`CONTENT_HOME=HOME python3 ENGINE/tools/content-calendar.py` `due` lista las piezas que tocan hoy (`date`, `piece` y, si el equipo las acordó, `time`, `pillar`, `niche`, `theme`, `note`; en videos, `style`). Si sale vacío, no hay nada que investigar: termina. Si te llaman a mano con una fecha, usa `content-calendar.py pieces <fecha>`. Un `theme`, `niche` o `pillar` acordado es obligatorio en las 3 opciones (si el tema no tiene dolor con fuente, búscala primero; si no aparece, dilo en el hilo y propón lo más cercano). **Cada pieza lleva su propio hilo, su propio estado y sus 3 opciones.** Si ya existe `HOME/state/<PROD>-<PIEZA>.json`, esa pieza no se vuelve a investigar. Sin pilar acordado, el pilar y el CTA de cada día salen de la tabla de calendario de `strategy.md`; solo la pieza de venta de la semana pide la prueba o la compra.
+
+**Story de promoción** (`config.json → promo_story: true`): si el post trae `with_story`, la story de ese día lo promociona. No le armes opciones ni hilo: va en el hilo del post, se aprueba con él y sale minutos después. Solo una story con `"promo": false` en el calendario se investiga aparte.
 
 ## Paso 1. Señales
 
@@ -48,13 +50,14 @@ Con al menos dos nichos distintos si hay material para ambos, cada una con un do
 - **Ángulo** en 2 líneas: qué aprende el cliente y cómo entra la marca (aliada, no heroína).
 - **Demo:** archivo exacto + momento. **CTA:** uno.
 - **Carrusel:** texto de cada slide (5 a 8).
-- **Reel / reel-demo:** el **libreto en formato historia** de la skill `content-reel` (9 frases, 75 a 95 palabras, solo lo hablado, cierre "Comenta PALABRA y te muestro…"), la **palabra clave**, el **gancho en pregunta de la portada** y el **plan de pantalla** (un objeto animado por frase; la demo dentro de un celular en las frases 7 y 8). Cronométralo: frases en un archivo y `python3 ENGINE/tools/reel-beats.py <archivo>`; si dice `REVISAR`, reescribe. Pon la duración estimada.
+- **Reel / reel-demo:** el **libreto en formato historia** de la skill `content-reel` (9 frases, 75 a 95 palabras, solo lo hablado, cierre "Comenta PALABRA y te muestro…"), la **palabra clave**, el **gancho en pregunta de la portada** y el **plan de pantalla** (por frase, la escena actuada por personas ilustradas: quién sale, dónde está, qué hace y qué cara pone; el producto dentro de un celular en las frases 7 y 8). Cronométralo: frases en un archivo y `python3 ENGINE/tools/reel-beats.py <archivo>`; si dice `REVISAR`, reescribe. Pon la duración estimada.
+- **Si `style` es `realista`:** libreto de 4 frases, 25 a 40 palabras, 12 a 18 s, sin personaje con nombre, y el plan de pantalla dice qué objeto real cuenta cada frase y qué cambia (luz, algo que cae, una pantalla que se prende), nunca personas. Guía: `ENGINE/realista/LEEME.md`. La duración que pide `reel-beats.py` no aplica.
 - **Story:** por defecto un video `tipo: story` de `content-reel`: 4 frases en segunda persona (situación y problema · golpe · "Con <marca>, …" + beneficio · "Respóndeme PALABRA y te muestro …"), 12 a 20 s. Nunca "guarda" ni "comenta". Estática (1 a 3 pantallas) solo para una pregunta escrita. Sin stickers (la API de Meta no los pone): la pregunta va escrita con opciones numeradas y "Respóndenos por DM".
 
 ## Paso 3. Publicar en el canal
 
 Un hilo por pieza (carrusel, reel/reel-demo, story):
-1. Mensaje principal: `<Pieza> del <día> <PROD>[ a las <time>]: 3 opciones` + una línea por opción (`1. [<nicho>] <hook> · <dolor>`) + "Responde en este hilo con el número y tus correcciones." En reel/reel-demo/story con movimiento agrega: "Sale completo con voz y música. Si nadie escoge, a las <auto_choice_hour> del <PROD> produzco la opción 1. *sin voz* lo deja solo con música y textos; *la grabo yo* espera tu audio (si no llega a tiempo, sale con la voz por defecto)."
+1. Mensaje principal: `<Pieza> del <día> <PROD>[ a las <time>]: 3 opciones` + una línea por opción (`1. [<nicho>] <hook> · <dolor>`) + "Responde en este hilo con el número y tus correcciones." En reel/reel-demo/story con movimiento agrega: "Sale completo con voz y música. Si nadie escoge, a las <auto_choice_hour> del <PROD> produzco la opción 1. *sin voz* lo deja solo con música y textos; *la grabo yo* espera tu audio (si no llega a tiempo, sale con la voz por defecto)." Si `video_styles` trae los dos estilos, di cuál toca: "Estilo: realista (3D). Si lo prefieren animado con personas, díganlo aquí." (o al revés). Si trae `with_story`: "La story del día lo promociona con un adelanto de unos 10 s; se aprueba con él, aquí mismo."
 2. En el hilo, un mensaje por opción con todo el detalle.
 3. En el primer hilo de la corrida, un mensaje con las señales y sus fuentes.
 
@@ -63,7 +66,8 @@ Un hilo por pieza (carrusel, reel/reel-demo, story):
 `HOME/state/<PROD>-<PIEZA>.json`:
 ```json
 { "prod_date": "<PROD>", "piece": "<carrusel|reel|reel-demo|story>", "research_date": "<HOY>",
-  "publish_time": "<time acordado, o null>", "plan": "<id del plan, o null>",
+  "publish_time": "<time acordado, o null>", "style": "<el que trajo due, solo en videos>",
+  "companion_story": "<with_story tal cual, solo si vino>", "plan": "<id del plan, o null>",
   "channel": "<config.channel.type>", "thread_ts": "<ts>", "status": "awaiting_choice",
   "last_seen_ts": "<ts del último mensaje>", "regen_count": 0, "rejected": [],
   "options": [ { "n": 1, "format": "<pieza>", "niche": "<id>", "pain": "<id>", "hook": "...", "demo": "...",

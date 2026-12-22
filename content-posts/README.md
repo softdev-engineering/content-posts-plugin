@@ -90,8 +90,8 @@ In local, the watcher runs when you reply: Claude records your reply in the thre
 Bot:  Story del mar 16: 3 opciones … Responde a este mensaje con el número.
   ↳ You (replying): 2, sin voz
 Bot:  Anotado: opción 2, sale solo con música y subtítulos.
-Bot:  [video] Story lista para aprobar. Música: 1 ⭐ piano, 2 guitarra, 3 lo-fi
-  ↳ You (replying): aprobado, música 2, 7 pm
+Bot:  [video] Story lista para aprobar, con voz y música. ¿Otra música? Pídela y te paso opciones.
+  ↳ You (replying): aprobado, 7 pm
 Bot:  Aprobado. A las 7 pm te mando todo para publicar.
 Bot:  [video + cover] Hora de publicar: súbela con este caption … Responde *publicada* cuando quede.
   ↳ You (replying): publicada
@@ -130,6 +130,14 @@ Bot: Quedó en el calendario: 7 piezas del 21 al 25.
 - Planning produces nothing in advance: each piece is researched and produced on its day, following what was agreed (`.content/calendar.json`).
 - **Memory:** when the team corrects, rejects or sets a rule ("de ahora en adelante…"), the watcher writes the lesson in `.content/feedback.md`, and research and production follow it from then on. You can edit that file by hand.
 - In a channel where people also chat among themselves, set `channel.loose_messages: false`: the bot then only reacts in the threads of pieces and plans.
+
+### Two video styles and the promo story
+
+- **`animado`** (default): illustrated people act out each line, drawn in code. Nothing else to install. Examples in `engine/historia/ejemplo-personas/` and `ejemplo-personas-story/`.
+- **`realista`**: a 3D scene rendered in Blender, one continuous shot of about 16 s. It needs Blender 5+, a GPU (tested on Apple silicon) and about 30 minutes of render per video. Guide: `engine/realista/LEEME.md`.
+- `config.json → video_styles`: `["animado"]`, `["realista"]`, or both to alternate them from one video to the next. In a piece's thread you can ask for the other one.
+- `config.json → promo_story: true`: on a day with a carousel or a reel, the story promotes that post (a 10-second preview) instead of being a separate topic. It is approved together with the post and goes out `promo_story_offset_min` minutes later.
+- A calendar plan can have a deadline: if you agree on one and nobody replies by then, the draft is approved as it stands. Say "wait" to hold it.
 
 ### Carousels with music
 
@@ -174,7 +182,7 @@ Commands and replies are in Spanish because the skills are written in Spanish.
 | `otra voz` / `con jorge` | another Azure voice |
 | `la grabo yo`, then a voice note or audio file | waits for your recording and syncs the subtitles to it; if it does not arrive by production time, it uses the default voice |
 | `aprobado` / `aprobado, 6 pm` / `dale, mañana a las 9` | approved; at that time (or `publish.default_time`) it posts what you need to publish |
-| `música 2` / `sin música` | picks the track |
+| `otra música` / `sin música` | sends you tracks to pick from, or removes it |
 | `reprograma a las 7` / `cancela` | changes the time or drops it |
 | `publicada` | marks it published and logs it in `published.md` |
 
@@ -225,11 +233,11 @@ python3 ENGINE/tools/content-calendar.py show                     # agreed calen
 
 | In the plugin (same for everyone) | In each project's `.content/` |
 |---|---|
-| skills, `engine/channel` (Slack, Telegram, local, listener), `engine/historia` (video template and pipeline), `engine/tools` (voice, music, caption lint, reel timer, scheduling), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `feedback.md`, `calendar.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (keys, never in git), `state/`, `out/`, `videos/`, `logs/` |
+| skills, `engine/channel` (Slack, Telegram, local, listener), `engine/realista` (3D, Blender), `engine/historia` (video template and pipeline), `engine/tools` (voice, music, caption lint, reel timer, scheduling), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `feedback.md`, `calendar.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (keys, never in git), `state/`, `out/`, `videos/`, `logs/` |
 
 ### Requirements
 
-`node` ≥ 20, `ffmpeg`, `python3`. Voice: Azure AI Speech (optional; without keys videos come out with music only). Channel: see "Connect the channel".
+`node` ≥ 20, `ffmpeg`, `python3`. Voice: Azure AI Speech (optional; without keys videos come out with music only). `realista` style: Blender 5+ and Chrome (optional). Channel: see "Connect the channel".
 
 ### Not included yet
 
@@ -323,8 +331,8 @@ En local, el vigía corre cuando respondes: Claude registra tu respuesta en el h
 Bot:  Story del mar 16: 3 opciones … Responde a este mensaje con el número.
   ↳ Tú (respondiendo): 2, sin voz
 Bot:  Anotado: opción 2, sale solo con música y subtítulos.
-Bot:  [video] Story lista para aprobar. Música: 1 ⭐ piano, 2 guitarra, 3 lo-fi
-  ↳ Tú (respondiendo): aprobado, música 2, 7 pm
+Bot:  [video] Story lista para aprobar, con voz y música. ¿Otra música? Pídela y te paso opciones.
+  ↳ Tú (respondiendo): aprobado, 7 pm
 Bot:  Aprobado. A las 7 pm te mando todo para publicar.
 Bot:  [video + portada] Hora de publicar: súbela con este caption … Responde *publicada* cuando quede.
   ↳ Tú (respondiendo): publicada
@@ -363,6 +371,14 @@ Bot: Quedó en el calendario: 7 piezas del 21 al 25.
 - Planear no produce nada por adelantado: cada pieza se investiga y se produce en su día, según lo acordado (`.content/calendar.json`).
 - **Memoria:** cuando el equipo corrige, rechaza o pone una regla ("de ahora en adelante…"), el vigía anota la lección en `.content/feedback.md`, y la investigación y la producción la siguen desde ahí. Puedes editar ese archivo a mano.
 - Si en el canal la gente también conversa de otras cosas, pon `channel.loose_messages: false`: el bot solo reacciona en los hilos de las piezas y los planes.
+
+### Dos estilos de video y la story que promociona
+
+- **`animado`** (por defecto): personas ilustradas actúan cada frase, dibujadas en código. No hay que instalar nada más. Ejemplos en `engine/historia/ejemplo-personas/` y `ejemplo-personas-story/`.
+- **`realista`**: una escena 3D hecha en Blender, una sola toma de unos 16 s. Necesita Blender 5 o más nuevo, tarjeta gráfica (probado en Mac con chip Apple) y unos 30 minutos de render por video. Guía: `engine/realista/LEEME.md`.
+- `config.json → video_styles`: `["animado"]`, `["realista"]` o los dos, para que se turnen de un video al siguiente. En el hilo de una pieza puedes pedir el otro.
+- `config.json → promo_story: true`: en un día con carrusel o reel, la story promociona ese post (un adelanto de 10 segundos) en vez de ser otro tema. Se aprueba junto con el post y sale `promo_story_offset_min` minutos después.
+- Un plan de calendario puede llevar plazo: si lo acuerdan y nadie responde a tiempo, el borrador queda aprobado como está. Con "esperen" se frena.
 
 ### Carruseles con música
 
@@ -407,7 +423,7 @@ Los comandos y las respuestas van en español porque las skills están en españ
 | `otra voz` / `con jorge` | otra voz de Azure |
 | `la grabo yo`, y luego una nota de voz o un audio | espera tu grabación y sincroniza los subtítulos; si no llega a la hora de producción, sale con la voz por defecto |
 | `aprobado` / `aprobado, 6 pm` / `dale, mañana a las 9` | aprobada; a esa hora (o a `publish.default_time`) te sube al hilo lo necesario para publicar |
-| `música 2` / `sin música` | escoge la pista |
+| `otra música` / `sin música` | te pasa pistas para escoger, o la quita |
 | `reprograma a las 7` / `cancela` | cambia la hora o no la publica |
 | `publicada` | la marca como publicada y la anota en `published.md` |
 
@@ -458,11 +474,11 @@ python3 ENGINE/tools/content-calendar.py show                     # calendario a
 
 | En el plugin (igual para todos) | En `.content/` de cada proyecto |
 |---|---|
-| skills, `engine/channel` (Slack, Telegram, local, oyente), `engine/historia` (plantilla y pipeline de video), `engine/tools` (voz, música, lint de captions, cronómetro de reels, programación), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `feedback.md`, `calendar.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (llaves, nunca en git), `state/`, `out/`, `videos/`, `logs/` |
+| skills, `engine/channel` (Slack, Telegram, local, oyente), `engine/realista` (3D, Blender), `engine/historia` (plantilla y pipeline de video), `engine/tools` (voz, música, lint de captions, cronómetro de reels, programación), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `feedback.md`, `calendar.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (llaves, nunca en git), `state/`, `out/`, `videos/`, `logs/` |
 
 ### Requisitos
 
-`node` ≥ 20, `ffmpeg`, `python3`. Voz: Azure AI Speech (opcional; sin llaves, los videos salen solo con música). Canal: ver "Conectar el canal".
+`node` ≥ 20, `ffmpeg`, `python3`. Voz: Azure AI Speech (opcional; sin llaves, los videos salen solo con música). Estilo `realista`: Blender 5 o más nuevo y Chrome (opcional). Canal: ver "Conectar el canal".
 
 ### Lo que todavía no trae
 
@@ -556,8 +572,8 @@ No local, o vigia roda quando você responde: o Claude registra a sua resposta n
 Bot:  Story del mar 16: 3 opciones … Responde a este mensaje con el número.
   ↳ Você (respondendo): 2, sin voz
 Bot:  Anotado: opción 2, sale solo con música y subtítulos.
-Bot:  [vídeo] Story lista para aprobar. Música: 1 ⭐ piano, 2 guitarra, 3 lo-fi
-  ↳ Você (respondendo): aprobado, música 2, 7 pm
+Bot:  [vídeo] Story lista para aprobar, con voz y música. ¿Otra música? Pídela y te paso opciones.
+  ↳ Você (respondendo): aprobado, 7 pm
 Bot:  Aprobado. A las 7 pm te mando todo para publicar.
 Bot:  [vídeo + capa] Hora de publicar: súbela con este caption … Responde *publicada* cuando quede.
   ↳ Você (respondendo): publicada
@@ -596,6 +612,14 @@ Bot:  Quedó en el calendario: 7 piezas del 21 al 25.
 - Planejar não produz nada com antecedência: cada peça é pesquisada e produzida no seu dia, conforme o combinado (`.content/calendar.json`).
 - **Memória:** quando a equipe corrige, rejeita ou define uma regra ("de ahora en adelante…"), o vigia anota a lição em `.content/feedback.md`, e a pesquisa e a produção passam a segui-la. Você pode editar esse arquivo à mão.
 - Se no canal as pessoas também conversam sobre outros assuntos, use `channel.loose_messages: false`: o bot só reage nas threads das peças e dos planos.
+
+### Dois estilos de vídeo e o story que promove
+
+- **`animado`** (padrão): pessoas ilustradas atuam cada frase, desenhadas em código. Não precisa instalar mais nada. Exemplos em `engine/historia/ejemplo-personas/` e `ejemplo-personas-story/`.
+- **`realista`**: uma cena 3D feita no Blender, uma única tomada de uns 16 s. Precisa do Blender 5 ou mais novo, placa de vídeo (testado em Mac com chip Apple) e uns 30 minutos de render por vídeo. Guia: `engine/realista/LEEME.md`.
+- `config.json → video_styles`: `["animado"]`, `["realista"]` ou os dois, para alternar de um vídeo para o outro. Na thread de uma peça você pode pedir o outro.
+- `config.json → promo_story: true`: em um dia com carrossel ou reel, o story promove esse post (uma prévia de 10 segundos) em vez de ser outro tema. É aprovado junto com o post e sai `promo_story_offset_min` minutos depois.
+- Um plano de calendário pode ter prazo: se vocês combinarem um e ninguém responder a tempo, o rascunho fica aprovado como está. Com "esperem" ele para.
 
 ### Carrosséis com música
 
@@ -640,7 +664,7 @@ Os comandos e as respostas ficam em espanhol, porque as skills estão em espanho
 | `otra voz` / `con jorge` | outra voz do Azure |
 | `la grabo yo`, e depois um áudio | espera a sua gravação e sincroniza as legendas; se não chegar até a hora da produção, sai com a voz padrão |
 | `aprobado` / `aprobado, 6 pm` / `dale, mañana a las 9` | aprovada; nessa hora (ou em `publish.default_time`) envia o necessário para publicar |
-| `música 2` / `sin música` | escolhe a faixa |
+| `otra música` / `sin música` | envia faixas para escolher, ou tira a música |
 | `reprograma a las 7` / `cancela` | muda a hora ou não publica |
 | `publicada` | marca como publicada e registra em `published.md` |
 
@@ -691,11 +715,11 @@ python3 ENGINE/tools/content-calendar.py show                     # calendário 
 
 | No plugin (igual para todos) | Em `.content/` de cada projeto |
 |---|---|
-| skills, `engine/channel` (Slack, Telegram, local, ouvinte), `engine/historia` (template e pipeline de vídeo), `engine/tools` (voz, música, lint de legendas, cronômetro de reels, agendamento), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `feedback.md`, `calendar.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (chaves, nunca no git), `state/`, `out/`, `videos/`, `logs/` |
+| skills, `engine/channel` (Slack, Telegram, local, ouvinte), `engine/realista` (3D, Blender), `engine/historia` (template e pipeline de vídeo), `engine/tools` (voz, música, lint de legendas, cronômetro de reels, agendamento), `engine/carrusel` | `config.json`, `brand.md`, `strategy.md`, `pains.md`, `demos.md`, `music-style.md`, `pronunciation.json`, `feedback.md`, `calendar.json`, `LEARNINGS.md`, `brand/logo.*`, `.env` (chaves, nunca no git), `state/`, `out/`, `videos/`, `logs/` |
 
 ### Requisitos
 
-`node` ≥ 20, `ffmpeg`, `python3`. Voz: Azure AI Speech (opcional; sem chaves os vídeos saem só com música). Canal: ver "Conectar o canal".
+`node` ≥ 20, `ffmpeg`, `python3`. Voz: Azure AI Speech (opcional; sem chaves os vídeos saem só com música). Estilo `realista`: Blender 5 ou mais novo e Chrome (opcional). Canal: ver "Conectar o canal".
 
 ### Ainda não inclui
 

@@ -1,7 +1,7 @@
 {
   "name": "content-posts",
-  "version": "0.3.0",
-  "description": "Máquina de posts para Instagram: planea el calendario con tu equipo por Slack, Telegram o local, investiga dolores reales con fuente, propone 3 opciones por pieza, produce carruseles, stories y reels con música (voz opcional), hace QA y aprende de cada corrección. La marca vive en .content/ de cada proyecto.",
+  "version": "0.5.0",
+  "description": "Máquina de posts para Instagram: planea el calendario con tu equipo por Slack, Telegram o local, investiga dolores reales con fuente, propone 3 opciones por pieza, produce carruseles, stories y reels con música (voz opcional), animados con personajes o en 3D con Blender, hace QA y aprende de cada corrección. La marca vive en .content/ de cada proyecto.",
   "author": {
     "name": "Tripii"
   },

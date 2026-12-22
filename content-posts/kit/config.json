@@ -6,6 +6,9 @@
   "timezone": "America/Bogota",
   "serie": "trucos para tu negocio",
   "voice": "valeria",
+  "video_styles": [
+    "animado"
+  ],
   "colors": {
     "pink": "#ff2369",
     "ink": "#0f1020",
@@ -60,6 +63,8 @@
   "lead_days": {
     "default": 1
   },
+  "promo_story": false,
+  "promo_story_offset_min": 30,
   "publish": {
     "default_time": "18:00",
     "auto_choice_hour": "04:00",

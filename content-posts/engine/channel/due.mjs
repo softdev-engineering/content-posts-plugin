@@ -17,6 +17,7 @@ const why = [];
 for (const s of loadStates()) {
   if (s.status === 'awaiting_approval' && s.prod_date <= today && now >= `${s.prod_date} ${deadline}`) why.push(`${s.name}: plazo`);
   if (s.status === 'approved' && s.publish?.at && now >= s.publish.at && !s.publish.reminded_at) why.push(`${s.name}: hora de publicar`);
+  if (s.status === 'plan_draft' && s.deadline && !s.hold && now >= s.deadline.slice(0, 16).replace('T', ' ')) why.push(`${s.name}: plazo del plan`);
   if (!s.thread_ts || !LISTENING.has(s.status)) continue;
   try {
     const msgs = await ch.thread({ thread: String(s.thread_ts), since: s.last_seen_ts });
