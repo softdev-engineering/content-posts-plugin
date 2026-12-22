@@ -5,6 +5,8 @@ description: Investigación de la máquina de posts (plugin content-posts). Busc
 
 # Investigación de contenido
 
+**Idioma:** todo lo que lee el público o el equipo sale en `config.json → language` (sin dato, español). Si es `en`, lee antes `ENGINE/lang/en.md` y usa sus frases en lugar de las de esta skill.
+
 `ENGINE` = dos carpetas arriba de esta skill. `HOME` = `$CONTENT_HOME` o `.content/` del proyecto. Si falta `HOME/config.json`, corre primero `content-setup`. Escribe en el idioma y el tratamiento de `brand.md`.
 
 **Lee completos antes de empezar:** `HOME/strategy.md` (manda sobre todo salvo las reglas de veracidad), `HOME/brand.md`, `HOME/pains.md`, `HOME/demos.md`, `HOME/feedback.md` (lo que el equipo ya enseñó: cada lección vigente que aplique a investigación se cumple en las 3 opciones; si no existe, cópialo de `ENGINE/kit/feedback.md`), `HOME/LEARNINGS.md`, `HOME/published.md` (créalo vacío si no existe) y, si existen, `HOME/analytics.md` y `HOME/team-ideas.md`.

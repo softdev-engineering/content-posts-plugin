@@ -6,7 +6,6 @@ Uso: portada.py <carpeta_historia>"""
 import html, json, pathlib, subprocess, sys
 
 D = pathlib.Path(sys.argv[1]).resolve()
-B = pathlib.Path(__file__).parent
 META = json.loads((D / "meta.json").read_text())
 BRAND = json.loads((D / "brand.json").read_text()) if (D / "brand.json").exists() else {}
 NAME = html.escape(BRAND.get("brand_name") or "")
@@ -20,12 +19,12 @@ l = V["lines"][P["linea"]]
 t = l["start"] + (l["end"] - l["start"]) * P.get("en", .8)
 out = D / "portada"
 (out / "assets").mkdir(parents=True, exist_ok=True)
-(out / "assets/jakarta.ttf").write_bytes((B / "assets/jakarta.ttf").read_bytes())
+(out / "assets/jakarta.ttf").write_bytes((D / "assets/jakarta.ttf").read_bytes())
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(mp4), "-frames:v", "1",
                 "-vf", "crop=1080:880:0:540", str(out / "assets/heroe.png")], check=True)
 titulo = html.escape(P["titulo"]).replace(html.escape(P["clave"]), f'<span class="k">{html.escape(P["clave"]).replace(" ", "&nbsp;")}</span>', 1)
 doc = f"""<!doctype html>
-<html lang="es">
+<html lang="{BRAND.get("language") or "es"}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=1080, height=1920" />

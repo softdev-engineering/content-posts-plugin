@@ -5,6 +5,8 @@ description: Revisa que la máquina de posts (plugin content-posts) esté sana y
 
 # Doctor de la máquina de posts
 
+**Idioma:** todo lo que lee el público o el equipo sale en `config.json → language` (sin dato, español). Si es `en`, lee antes `ENGINE/lang/en.md` y usa sus frases en lugar de las de esta skill.
+
 `ENGINE` = dos carpetas arriba de esta skill. `HOME` = `$CONTENT_HOME` o `.content/` en la raíz del proyecto. Habla en el idioma y tratamiento de `HOME/brand.md`.
 
 ## 1. Chequeo

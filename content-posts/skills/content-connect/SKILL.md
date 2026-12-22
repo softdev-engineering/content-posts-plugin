@@ -5,6 +5,8 @@ description: Conecta o cambia el canal de la máquina de posts (plugin content-p
 
 # Conectar el canal
 
+**Idioma:** todo lo que lee el público o el equipo sale en `config.json → language` (sin dato, español). Si es `en`, lee antes `ENGINE/lang/en.md` y usa sus frases en lugar de las de esta skill.
+
 `ENGINE` = dos carpetas arriba de esta skill. `HOME` = `$CONTENT_HOME` o `.content/` en la raíz del proyecto. Si falta `HOME/config.json`, corre primero `content-setup`. Habla en el idioma y tratamiento de `HOME/brand.md` (o en el de la persona si aún no existe).
 
 ## Reglas

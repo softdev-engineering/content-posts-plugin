@@ -5,6 +5,8 @@ description: Vigía de la máquina de posts (plugin content-posts). Lee las resp
 
 # Vigía de hilos
 
+**Idioma:** todo lo que lee el público o el equipo sale en `config.json → language` (sin dato, español). Si es `en`, lee antes `ENGINE/lang/en.md` y usa sus frases en lugar de las de esta skill.
+
 `ENGINE` = dos carpetas arriba de esta skill. `HOME` = `$CONTENT_HOME` o `.content/`. Corrida corta, desatendida, en el idioma y tratamiento de `HOME/brand.md`. Las rutas de los estados (`delivered`, `cover`, `voice_dir`) son relativas a `HOME`.
 
 ## El canal

@@ -28,6 +28,7 @@ for k in ["brand_name", "language", "timezone", "voice", "calendar", "publish"]:
 for k in ["auto_choice_hour", "auto_publish_hour", "default_time"]:
     v = (c.get("publish") or {}).get(k)
     if v and not re.fullmatch(r"\d{2}:\d{2}", v): print(f"❌ config.json: publish.{k} = {v!r}, debe ser HH:MM"); fail = True
+if c.get("language") and c["language"][:2].lower() not in ("es", "en"): print(f"⚠️  config.json: language {c['language']!r}: las revisiones y frases fijas solo existen en es y en")
 if c.get("brand_name") in ("mimarca", "marca"): print("⚠️  config.json: brand_name sigue con el valor de ejemplo")
 if c.get("slack") and not c.get("channel"): print("⚠️  config.json: usa el formato viejo slack.channel; pasa a \"channel\": {\"type\": \"slack\", \"id\": ...}")
 if not fail: print(f"✅ config.json: {c['brand_name']}, {c['timezone']}, calendario {', '.join(c['calendar'])}")
@@ -76,6 +77,7 @@ SHOW=$(python3 "$ENGINE/tools/content-calendar.py" show 2>&1) && ok "calendario:
 NODEV=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
 [ "$NODEV" -ge 20 ] && ok "node $(node -v)" || bad "node ≥ 20 (tienes $(node -v 2>/dev/null || echo ninguno))"
 command -v ffmpeg >/dev/null && ok "ffmpeg" || bad "falta ffmpeg (brew install ffmpeg / apt install ffmpeg)"
+command -v ffprobe >/dev/null && ok "ffprobe" || bad "falta ffprobe (viene con ffmpeg completo: brew install ffmpeg / apt install ffmpeg)"
 command -v python3 >/dev/null && ok "python3" || bad "falta python3"
 command -v claude >/dev/null && ok "claude en el PATH" || warn "claude no está en el PATH: las corridas programadas no van a arrancar"
 
