@@ -76,6 +76,11 @@ SHOW=$(python3 "$ENGINE/tools/content-calendar.py" show 2>&1) && ok "calendario:
 NODEV=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
 [ "$NODEV" -ge 20 ] && ok "node $(node -v)" || bad "node ≥ 20 (tienes $(node -v 2>/dev/null || echo ninguno))"
 command -v ffmpeg >/dev/null && ok "ffmpeg" || bad "falta ffmpeg (brew install ffmpeg / apt install ffmpeg)"
+if python3 -c "import json,sys;sys.exit('realista' not in (json.load(open('$CONTENT_HOME/config.json')).get('video_styles') or []))" 2>/dev/null; then
+  BL="${BLENDER:-$(command -v blender || echo /Applications/Blender.app/Contents/MacOS/Blender)}"
+  [ -x "$BL" ] && ok "Blender (estilo realista)" || bad "video_styles pide realista y falta Blender: bájalo de blender.org o deja solo animado"
+  [ -d "${REALISTA_ASSETS:-$CONTENT_HOME/3d-assets}" ] && ok "modelos 3D" || bad "faltan los modelos 3D: CONTENT_HOME=$CONTENT_HOME python3 $ENGINE/realista/bajar.py todo"
+fi
 command -v python3 >/dev/null && ok "python3" || bad "falta python3"
 command -v claude >/dev/null && ok "claude en el PATH" || warn "claude no está en el PATH: las corridas programadas no van a arrancar"
 

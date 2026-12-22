@@ -54,7 +54,8 @@ def caption(i):
 
 
 CSS = (ROOT / "estilo.css").read_text()
-HERO = (ROOT / "heroes.html").read_text()
+PERSONAS = (ROOT / "escenas.js").exists()
+HERO = (ROOT / "heroes.html").read_text() if (ROOT / "heroes.html").exists() else ""
 ANIM = (ROOT / "animacion.js").read_text()
 
 word_js = []
@@ -67,6 +68,11 @@ for n, (i, j, t0) in enumerate(seq):
     word_js.append(f"tl.to('#c{i}_{j}', {{opacity: 0, duration: .1}}, {end:.3f});")
 
 S = [round(l["start"], 3) for l in LINES]
+COL = BRAND.get("colors") or {}
+LOGO = next((f"assets/logos/brand.{e}" for e in ("svg", "png", "jpg", "webp") if (ROOT / f"assets/logos/brand.{e}").exists()), None)
+MARCA = {"name": BRAND.get("brand_name") or "", "url": BRAND.get("brand_url") or "", "handle": BRAND.get("instagram_handle") or "", "logo": LOGO,
+         "pink": COL.get("pink", "#ff2369"), "ink": COL.get("ink", "#0f1020"), "en": (BRAND.get("language") or "es").lower().startswith("en")}
+PERSONAS_JS = f" const W = {json.dumps(W)}, LFIN = {LINES[-1]['end']}, MARCA = {json.dumps(MARCA, ensure_ascii=False)};" if PERSONAS else ""
 CNT = f'{META["n"]} / {META.get("total", 10)}' if META.get("n") else ""
 doc = f"""<!doctype html>
 <html lang="es">
@@ -86,7 +92,7 @@ doc = f"""<!doctype html>
 </div>
 <script>
 const tl = gsap.timeline({{ paused: true }});
-const S = {json.dumps(S)}, DUR = {DUR};
+const S = {json.dumps(S)}, DUR = {DUR};{PERSONAS_JS}
 {chr(10).join(word_js)}
 {ANIM}
 window.__timelines = window.__timelines || {{}};

@@ -3,14 +3,15 @@
 #   voz      guion.json -> assets/voz (Valeria -8 %, pausas 650/250 ms, 3 tomas) y words.json (Whisper + anclaje a silencios)
 #   grabada <audio>  la grabación de la persona en vez del TTS (limpia, alinea y ancla)
 #   muda     sin voz y sin TTS: tiempos estimados; el render sale solo con música y subtítulos
-#   armar    generar.py + lint + snapshot (snaps/contact-sheet*.jpg) + check
-#   render   render.mp4 + música -> historia-<slug>.mp4 y la misma sin música en historia-<slug>-sin-musica.mp4
+#   preparar solo copia fuente, logos y marca a la carpeta (los demás pasos también lo hacen)
+#   armar    (personas.js + escenas.js -> animacion.js) + generar.py + lint + snapshot (snaps/contact-sheet*.jpg) + check
+#   render   (FPS=24 cambia los cuadros por segundo) render.mp4 + música -> historia-<slug>.mp4 y la misma sin música en historia-<slug>-sin-musica.mp4
 #            (MUSICA=<mp3> para otra pista; SIN_VOZ=1 quita la voz; SIN_MUSICA=1 deja solo la voz)
 #   portada  portada.json -> portada-<slug>.jpg + historia-<slug>-portada.mp4
 set -euo pipefail
 D="$(cd "$1" && pwd)"; B="$(cd "$(dirname "$0")" && pwd)"
 source "$B/../tools/home.sh"
-python3 -c "import json,sys;c=json.load(open(sys.argv[1]));json.dump({k:c.get(k) for k in ['brand_name','brand_url','colors','serie','spoken_display','heard_as','language']},open(sys.argv[2],'w'),ensure_ascii=False)" "$CONTENT_HOME/config.json" "$D/brand.json"
+python3 -c "import json,sys;c=json.load(open(sys.argv[1]));json.dump({k:c.get(k) for k in ['brand_name','brand_url','colors','serie','spoken_display','heard_as','language','instagram_handle']},open(sys.argv[2],'w'),ensure_ascii=False)" "$CONTENT_HOME/config.json" "$D/brand.json"
 mkdir -p "$D/assets/logos"
 cp -n "$B/assets/jakarta.ttf" "$D/assets/" 2>/dev/null || true
 [ -f "$CONTENT_HOME/brand/font.ttf" ] && cp "$CONTENT_HOME/brand/font.ttf" "$D/assets/jakarta.ttf"
@@ -19,6 +20,7 @@ cp -n "$B"/assets/logos/* "$D/assets/logos/" 2>/dev/null || true
 [ -f "$D/generar.py" ] || cp "$B/generar.py" "$D/"
 [ -f "$D/estilo.css" ] || cp "$B/estilo.css" "$D/"
 case "$2" in
+  preparar) ;;
   voz)
     mkdir -p "$D/assets/voz"
     VOZ_SENTENCE_MS=${VOZ_SENTENCE_MS:-650} VOZ_COMMA_MS=${VOZ_COMMA_MS:-250} "$CONTENT_HOME/.venv/bin/python" "$ENGINE/tools/voz-natural.py" "$D/guion.json" "$D/assets/voz" ${VOZ:-$(python3 -c "import json;print(json.load(open('$CONTENT_HOME/config.json')).get('voice','valeria'))")} ${RATE:--8%} 3 | tail -1
@@ -30,7 +32,8 @@ case "$2" in
   muda)
     python3 "$B/voz-propia.py" "$D" muda ;;
   armar)
-    cd "$D"; python3 generar.py
+    cd "$D"; [ -f escenas.js ] && cat "$B/personas.js" escenas.js > animacion.js   # estilo personas: librería + escenas del video
+    python3 generar.py
     python3 -c "
 import json
 m=json.load(open('meta.json')); V=json.load(open('assets/voz/voice.json')); t=m.get('tipo','reel'); n=len(V['lines']); d=V['duration_s']
@@ -47,7 +50,7 @@ if t!='story' and 'respónde' in cierre: print('AVISO: el cierre Respóndeme es 
     npx hyperframes check --samples 16 --safe-zone=off --no-craft --json 2>/dev/null | python3 -c "import json,sys;d=json.load(sys.stdin);f=d.get('findings',d.get('issues',[]));print('check:',len(f),'hallazgos');[print(' ',x.get('rule',x.get('type')),x.get('selector',''),x.get('time',''),str(x.get('message',''))[:100]) for x in f[:20]]" ;;
   render)
     cd "$D"; slug=$(python3 -c "import json;print(json.load(open('meta.json'))['slug'])")
-    npx hyperframes render -w 4 -o render.mp4 2>&1 | tail -1
+    npx hyperframes render -w 4 ${FPS:+--fps "$FPS"} -o render.mp4 2>&1 | tail -1
     [ "$(python3 -c "import json;print(json.load(open('assets/voz/voice.json')).get('voice',''))")" = none ] && SIN_VOZ=1
     M="${MUSICA:-}"; [ -n "$M" ] || [ "${SIN_MUSICA:-0}" = 1 ] || { echo "falta MUSICA=<mp3> (o SIN_MUSICA=1)" >&2; exit 2; }
     if [ "${SIN_VOZ:-0}" = 1 ]; then ffmpeg -v error -y -i render.mp4 -f lavfi -i anullsrc=r=48000:cl=stereo -map 0:v -map 1:a -c:v copy -shortest render-sin-voz.mp4; mv render-sin-voz.mp4 render.mp4; fi

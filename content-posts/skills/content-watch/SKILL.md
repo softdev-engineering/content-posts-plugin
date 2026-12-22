@@ -49,6 +49,7 @@ Los tres modos de `content-reel` §3; por defecto la voz de `config.json → voi
 - **"otra voz" / "con <nombre>":** `voice_name`, regenera con `VOZ=<nombre> hacer.sh <carpeta> voz` y sube la nueva.
 - **"la grabo yo" sin audio:** `voice: "recording"`, `status: "awaiting_recording"`; responde "Te espero el audio aquí, con una pausa corta entre frases. Si no llega antes de la producción del <prod_date>, sale con la voz por defecto."
 - **Llega un audio** (nota de voz, m4a, mp3, wav, ogg, mp4): `voice: "recording"`, `recording_file_id`; bájalo y, si la pieza ya se puede producir, prodúcela con `hacer.sh <carpeta> grabada <audio>` siguiendo `content-production`. Responde "Recibí tu audio. Armo el video con tu voz y lo subo aquí."
+- **"hazla realista" / "mejor animada"** (cualquier video): `style` en el estado y ajusta el libreto a ese estilo (`content-reel`); responde en una línea.
 - **Si ya está `producing`**: no lances otra producción; anota el cambio en el estado y dilo.
 
 ## Paso 5. Aprobación y publicación
@@ -58,6 +59,7 @@ Con `awaiting_approval`, clasifica:
   1. `publish.at` en la zona horaria de `config.json` (`YYYY-MM-DD HH:MM`): la hora pedida; si no, el `prod_date` a la `publish_time` del estado (la acordada en el calendario) o a `publish.default_time`; si ya pasó, la próxima a esa hora. "Mediodía" = 12:00, "en la tarde" = 15:00, "en la noche" = 19:00.
   2. `status: "approved"`, `publish.music`, `publish.approved_ts`.
   3. Responde "Aprobado. Te aviso aquí el <día> a las <hora> para publicarla." (esta versión no publica sola en Instagram).
+- **"otra música" / "pásame opciones":** sube los `musica-<n>.mp3` que quedaron en `music_options` (o busca 3 nuevas si ya las vieron) y espera el número. No cuenta como aprobación.
 - **Cambios:** agrégalos a `corrections`, `status: "chosen"` y di que se corrigen en la próxima producción.
 - **No publicar:** `status: "done"`.
 Con `approved` o `scheduled`: "reprograma a <hora>" cambia `publish.at`; "cancela" pone `done`; "publicada" / "ya la subí" pone `status: "published"`, `published_at` y agrega una línea a `HOME/published.md` (fecha, pieza, hook, enlace si lo dan).
@@ -66,6 +68,7 @@ Con `approved` o `scheduled`: "reprograma a <hora>" cambia `publish.at`; "cancel
 
 Hora actual en la zona de `config.json`.
 - **Plazo de aprobación:** un estado del `prod_date` de hoy en `awaiting_approval` cuando ya pasó `publish.auto_publish_hour` queda aprobado por plazo: `status: "approved"`, `publish.auto: true`, `publish.at` = la `publish_time` del estado si todavía no llega, o ahora, música 1. Escribe "Nadie la aprobó antes de las <hora>: queda aprobada con la música 1."
+- **Story de promoción** (`delivered` con `promo: true`): se aprueba, se cambia y se cancela con su post. Súbela en el mismo aviso, después del post, con "Esta story va <promo_story_offset_min> minutos después del post".
 - **Hora de publicar:** un estado `approved` con `publish.at` ya alcanzado: sube al hilo el archivo final (`delivered`), el caption completo y la portada. **La música escogida va dentro del archivo:** si `publish.music` no es la `music_baked`, primero móntala sobre la versión sin música (video: `ENGINE/tools/music.sh mix <pieza>-sin-musica.mp4 <mp3> <pieza>.mp4 <start_s>`, con `--voz` si lleva voz; carrusel: `ENGINE/tools/music.sh carrusel <dir> <mp3> <start_s>`). En un carrusel sube las láminas en video de `con-musica/`, en orden, y agrega: "Súbelas en este orden: cada lámina trae su tramo de la canción. Si prefieres fotos, usa los PNG y ponle la música desde la app de Instagram." Si pidieron sin música, sube los PNG. Cierra con "Hora de publicar: súbela a Instagram con este caption. Responde *publicada* cuando quede." Pon `status: "scheduled"`, `publish.reminded_at`. No lo repitas si ya existe `reminded_at`.
 
 ## Paso 7. Mensajes sueltos y calendario
@@ -83,9 +86,10 @@ El calendario se maneja SOLO con `CONTENT_HOME=HOME python3 ENGINE/tools/content
 - **Ajuste suelto** ("el viernes no publiquemos", "mueve el reel del 23 al 24", "agrega una story el sábado a las 10"): `set <fecha> <archivo.json>` con TODAS las piezas de ese día (`[]` = no se publica), o `reset <fecha>` para volver a la semana normal. Queda acordado: contesta cómo quedó.
 - **Plan de un periodo** ("planeemos enero", "armemos la próxima semana con más reels"):
   1. Borrador con `strategy.md`, `feedback.md`, `analytics.md`, `team-ideas.md`, `pains.md` y lo que pidieron. Por día: piezas, `time`, `pillar`, `niche` y un `theme` corto (un dolor o una dirección; las 3 opciones salen después, en la investigación). Una sola pieza de venta por semana, nichos alternados, sin repetir tema en 14 días y máximo 2 piezas por día salvo que pidan más.
-  2. Publícalo en el hilo del pedido: un resumen (piezas por formato, pilares, nichos) y la lista por día. Guarda primero el plan (punto 3) y saca los totales contando ese JSON con un comando, nunca a ojo. Cierra con "Ajusten lo que quieran aquí (día, formato, hora o tema). Cuando esté, respondan *aprobado* y queda en el calendario." Avisa si hay festivos en el rango.
-  3. Guarda `HOME/state/plan-<inicio>-<fin>.json`: `{"kind": "plan", "status": "plan_draft", "thread_ts", "last_seen_ts", "requested_by", "range": [inicio, fin], "days": {"<fecha>": [piezas]}}`.
-  4. Con respuestas nuevas en un `plan_draft`: si piden cambios, aplícalos a `days` y publica SOLO los días que cambiaron; si lo aprueban, `apply <archivo>` con `{"plan", "agreed_by", "days"}`, `status: "plan_agreed"` y "Quedó en el calendario: <n> piezas del <inicio> al <fin>."; si lo descartan, `plan_discarded`.
+  2. Publícalo en el hilo del pedido: un resumen (piezas por formato, pilares, nichos) y la lista por día. Guarda primero el plan (punto 3) y corre `content-calendar.py check <archivo>`: de ahí salen los totales y los días de la semana, nunca a ojo; arregla los PROBLEMAS antes de publicarlo. Cierra con "Ajusten lo que quieran aquí (día, formato, hora o tema). Cuando esté, respondan *aprobado* y queda en el calendario." Si acuerdan un plazo ("si nadie dice nada, el jueves a las 3 queda"), guárdalo en `deadline` y dilo en el mensaje. Avisa si hay festivos en el rango.
+  3. Guarda `HOME/state/plan-<inicio>-<fin>.json`: `{"kind": "plan", "status": "plan_draft", "thread_ts", "last_seen_ts", "requested_by", "range": [inicio, fin], "deadline": "<YYYY-MM-DDTHH:MM, solo si hay plazo>", "days": {"<fecha>": [piezas]}}`.
+  4. Con respuestas nuevas en un `plan_draft`: si piden cambios, aplícalos a `days` y publica SOLO los días que cambiaron; si lo aprueban, `apply <archivo>` con `{"plan", "agreed_by", "days"}`, `status: "plan_agreed"` y "Quedó en el calendario: <n> piezas del <inicio> al <fin>."; si lo descartan, `plan_discarded`; si piden esperar, `hold: true`.
+  5. **Plazo vencido** (`plan_draft` con `deadline` pasado y sin `hold`): atiende primero lo que hayan escrito; si nadie lo está discutiendo, aplícalo con `agreed_by: "plazo"`, `status: "plan_agreed"`, y di en el hilo que quedó aprobado por plazo y que todavía pueden cambiar un día ahí mismo.
 - **Choques con lo que ya está en marcha:** si quitas o mueves una pieza que ya tiene estado, mira su `status`. `approved`, `scheduled` o `published`: no la toques y dilo (se reprograma en su hilo). Cualquier otro: `status: "done"`, `cancelled_by: "calendario"` y avisa en su hilo. Si agregas una pieza cuyo turno de investigación ya pasó, sigue `content-research` para ella ahora mismo.
 
 ## Paso 8. Aprender de lo que dice el equipo

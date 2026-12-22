@@ -19,10 +19,11 @@ mp4 = D / f"historia-{slug}.mp4"
 l = V["lines"][P["linea"]]
 t = l["start"] + (l["end"] - l["start"]) * P.get("en", .8)
 out = D / "portada"
+ALTO = 1100 if (D / "escenas.js").exists() else 880   # estilo personas: la escena llega hasta abajo, sin corte
 (out / "assets").mkdir(parents=True, exist_ok=True)
 (out / "assets/jakarta.ttf").write_bytes((B / "assets/jakarta.ttf").read_bytes())
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(mp4), "-frames:v", "1",
-                "-vf", "crop=1080:880:0:540", str(out / "assets/heroe.png")], check=True)
+                "-vf", f"crop=1080:{ALTO}:0:540", str(out / "assets/heroe.png")], check=True)
 titulo = html.escape(P["titulo"]).replace(html.escape(P["clave"]), f'<span class="k">{html.escape(P["clave"]).replace(" ", "&nbsp;")}</span>', 1)
 doc = f"""<!doctype html>
 <html lang="es">
@@ -41,7 +42,7 @@ html, body {{ margin:0; background:var(--ink); font-family:"PJS", sans-serif; co
 #cnt {{ color:var(--pink); font-weight:800; }}
 #t {{ position:absolute; z-index:2; left:80px; right:80px; top:400px; font-size:{P.get("tam", 112 if len(P["titulo"]) <= 32 else 96)}px; font-weight:800; line-height:1.02; letter-spacing:-.035em; }}
 #t .k {{ color:var(--pink); }}
-#h {{ position:absolute; left:0; top:{P.get("top", 820)}px; width:1080px; height:880px; }}
+#h {{ position:absolute; left:0; top:{P.get("top", 820)}px; width:1080px; height:{ALTO}px; }}
 </style>
 </head>
 <body>

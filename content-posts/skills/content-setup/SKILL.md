@@ -32,6 +32,7 @@ grep -qxF '.content/.env' .gitignore 2>/dev/null || echo '.content/.env' >> .git
 ## 3. Escribe los archivos
 
 - `config.json`: brand_name, brand_url, instagram_handle, language, serie, voice, colors (rosado = lo clave, ink = fondo), `spoken_display` (cómo se dice → cómo se muestra, p. ej. "marca punto co" → "marca.co"), `heard_as` (cómo lo oye Whisper → cómo se escribe), `niches` (id → regex de palabras del nicho), `vague_audience_regex` (el público a secas que no debe salir), `channel` (`type` y `id` o `chat_id`), calendar (la semana normal), `research_days` (días en que se investiga), `lead_days` (días de anticipación por pieza, `default` 1), publish, `schedule.research`.
+- También en `config.json`: `video_styles` (`["animado"]`; `["animado", "realista"]` turna los dos y necesita Blender: pregúntalo solo si su equipo es un Mac con chip Apple o tiene tarjeta gráfica) y `promo_story` (`true` = en un día con post, la story promociona ese post en vez de ser otro tema).
 - `brand.md`, `strategy.md`: con sus respuestas, en su tono.
 - `pains.md`: investiga 5 a 10 dolores con fuente ABIERTA (foros, reseñas, prensa del gremio, comunidades), cita textual, fecha y nicho. Nada inventado.
 - `demos.md`: inventario del material que te dieron, con qué muestra cada segundo.
@@ -42,6 +43,7 @@ grep -qxF '.content/.env' .gitignore 2>/dev/null || echo '.content/.env' >> .git
 
 - Voz (opcional, Azure AI Speech): `python3 -m venv .content/.venv && .content/.venv/bin/pip install azure-cognitiveservices-speech` y llaves en `.content/.env`. Sin llaves, los videos salen sin voz (`SIN_VOZ=1`) y con música.
 - Video: `node` ≥ 20, `ffmpeg`, y `npx hyperframes` (lo baja solo la primera vez).
+- Estilo realista (opcional): Blender 5 o más nuevo (blender.org) y, con su sí, `CONTENT_HOME=.content python3 "$ENGINE/realista/bajar.py" todo` (unos 120 MB de modelos libres). Detalles en `ENGINE/realista/LEEME.md`.
 
 ## 5. Conectar el canal
 
